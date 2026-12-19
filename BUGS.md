@@ -17,3 +17,7 @@
 - Durch fehlendes Seitensymbol entstand beim Editoraufruf eine 404-Antwort. Der Editor lädt jetzt das lokale Signet. Die erneute Bildserie lief fehlerfrei.
 - Bei einem importierten Spielstand unmittelbar vor dem letzten Ausgang konnte der erste Klick auf den Abspann in Firefox wirkungslos bleiben. Das Spiel gibt auch verspätet eintreffende Mausbindungen außerhalb des Flugs frei. Der Endtest prüft Mausfreigabe, Abschlussmarkierung und Abspann.
 - Parallel laufende Entwicklungsserver konnten den Browsertest verzögern. Die Browserprüfung nutzt eine eigene Build-Vorschau oder eine ausdrücklich gesetzte URL zum entpackten Paket.
+
+## WebXR auf der Quest 3
+
+**UNVERIFIED** · Es war keine physische Quest angeschlossen. Die simulierte Sitzung verwendet eine WebGL-Basisschicht. Der tatsächliche WebXR-Compositor, das Tracking, die Belegung echter Controller, Foveation, Lesbarkeit im Headset, Sitzkomfort und konstante 72 FPS sind offen. Handtracking ohne Controller wird nicht unterstützt. Der Editor, manuelle Speicherplätze und der Abspann bleiben in der Browseransicht.

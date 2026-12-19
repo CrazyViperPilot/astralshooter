@@ -1,5 +1,7 @@
 # Astralshooter
 
+
+**[Im Browser spielen](https://crazyviperpilot.github.io/astralshooter/)** · [Meta Quest 3 und Touch-Steuerung](docs/QUEST.md) · WebXR-Testversion mit ausstehendem Headset-Test
 Ein deutschsprachiger 3D-Weltraumshooter für Desktop-Browser. Im Jahr 2387 übernimmt eine Maschinenintelligenz sechs Bergbaustationen. Fliege die **Falke 07** durch 93 Räume und vertikale Schächte, rette die Besatzung und entkomme dem kollabierenden Kern.
 
 ![Hauptmenü mit Falke 07 vor dem Planeten](docs/images/menu.jpg)

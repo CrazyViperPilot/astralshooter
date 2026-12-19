@@ -1,5 +1,11 @@
 # Testbericht für Astralshooter 1.0
 
+## WebXR-Aktualisierung
+
+Der Build mit WebXR bestand 52 Unit-Tests, die Prüfung aller sechs Level, den Kampagnentest auf Einsteiger und vier Chromium-Tests einschließlich Spielstandimport vor dem letzten Ausgang. Der WebXR-Test simuliert eine Sitzung mit zwei Augen und zwei Controllern. Er prüft Blickdrehung bei unveränderter Schiffsausrichtung, Vorwärtsflug, Pause, Ausstieg und gespeicherten Fortschritt. Die [Stereoaufnahme](docs/images/vr-simulation.png) zeigt das Pausenmenü. Die Ausgabe und Geschwindigkeit auf einer echten Quest 3 sind **UNVERIFIED**. Siehe [Quest-Anleitung](docs/QUEST.md).
+
+## Frühere Versionen
+
 **Aktualisierung der Gegnergröße** · 49/49 Unit-Tests einschließlich seitlichem Treffer bei achtfacher Größe und Begrenzung im Tunnel und Nahbereich. Neubau und 6/6 Pilotmissionen erfolgreich. [Neue Cockpitaufnahme](docs/images/drohne.jpg). Die folgenden Browserreihen, Messungen und Prüfsummen beziehen sich auf die ursprüngliche Fassung. Aktuelle Prüfsummen liegen unter downloads/SHA256SUMS im Repository.
 
 **Prüfstand vom 19. Dezember 2026** · Auslieferungskandidat. Offene Nachweise stehen unten und in [BUGS.md](BUGS.md). Die Ergebnisse beziehen sich auf die jeweils beschriebenen Testbedingungen.

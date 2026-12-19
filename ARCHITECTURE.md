@@ -44,3 +44,11 @@ Die Kampagne wird über `public/levels/registry.json` geladen. [Level erstellen]
 ## Paketierung
 
 Nach `npm run build` die Quellen und `dist` auf Vollständigkeit prüfen. Die gebauten Dateien werden hier bewusst mit versioniert. Die beiden ZIP-Dateien liegen unter `downloads/`. Nach Änderungen `git add -f -A dist` ausführen, alle beabsichtigten Quellen und Dokumente mit dem Build committen und anschließend `python3 tools/package.py` aufrufen. Das Werkzeug archiviert den **committeten** Stand und verifiziert jede Datei. Die neu erzeugten ZIPs bei Bedarf separat mit `git add -f downloads/*.zip` versionieren.
+
+## WebXR
+
+Three.js steuert die gemeinsame Bildschleife über `renderer.setAnimationLoop`. Die Anfrage für `immersive-vr` erfolgt direkt aus der Nutzeraktion. Im lokalen Referenzraum trägt die Schiffskamera einen Sitz mit eigener Kopfkamera. Die erste Pose kalibriert Sitzversatz und horizontale Blickrichtung. Der WebXR-Manager übernimmt die beiden Augenmatrizen. Die Schiffsausrichtung bleibt Eigentum der Simulation. Der Audio-Listener bezieht die Orientierung aus der Kopfkamera.
+
+`src/core/touch.ts` ordnet die Quellen anhand von `handedness` zu und wertet die XR-Standardbelegung aus. Eine Totzone, Flankenerkennung und erneute Freigabe nach Stickzentrierung verhindern Mehrfachauslösungen. `src/rendering/vr.ts` zeichnet Visier und Instrumententafel am Schiff. Die Auflösung der Instrumententextur beträgt 1024 × 512 Pixel. Ihre Aktualisierungsrate ist vom Headtracking entkoppelt. Der Renderer zeichnet in VR direkt ins XR-Ziel. Der Startwert für die Auflösung liegt bei 0,82 je Achse und die Foveation bei 0,55, soweit unterstützt.
+
+Die VR-Ansicht verwendet dieselben Missionsdaten und dasselbe Speicherformat. Die Rückkehr aus einer Sitzung führt in das reguläre Pausen- oder Ergebnisfenster. Der Browser stellt die Desktop-Grafik beim Fortsetzen wieder her. Zum reproduzierbaren Test dient `npm run test:e2e -- -g WebXR`. Das Testprogramm simuliert WebXR-Schnittstellen ausschließlich im Playwright-Testkontext. Die ausgelieferte Anwendung verlangt eine echte WebXR-Sitzung.

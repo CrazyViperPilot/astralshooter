@@ -1,3 +1,6 @@
+import { Touch } from './core/touch'
+import { FlightDeck } from './rendering/vr'
+import type { Settings } from './core/types'
 import './ui/style.css'
 import './ui/hud.css'
 import { NoToneMapping, WebGLRenderer } from 'three'
@@ -68,7 +71,158 @@ function progress(n: number) {
   unlocked = Math.max(unlocked, Math.min(n, levels.length))
   put('progress', String(unlocked))
 }
+let vr: XRSession | undefined
+let deck: FlightDeck | undefined
+let touch = new Touch()
+let suspended = true,
+  comfort = get('vrComfort') !== 'off',
+  entering = false
+let vrCfg: Settings
+let vrAvailable = false
+let connected = false
+function vrPanel() {
+  screen = 'vrSetup'
+  panel(
+    'WebXR  /  Meta Quest 3',
+    'VR starten',
+    '<p>Im Sitzen spielen. Beide Controller einschalten und geradeaus schauen. Linken Stick drücken für Pause. Bei Unwohlsein sofort beenden.</p>' +
+      '<label class="setting">Komfort · Drehschritte und sanfteres Rollen<input id="comfort" type="checkbox" ' +
+      (comfort ? 'checked' : '') +
+      '></label>' +
+      (view
+        ? button('enter-resume', 'Aktuellen Flug in VR fortsetzen', 'play', true)
+        : (latest() ? button('enter-load', 'Spielstand in VR fortsetzen', 'continue', true) : '') +
+          '<h3>Neue Kampagne</h3>' +
+          difficulties.map((d, i) => button('enter-' + i, d, 'play', i === 0)).join('')),
+  )
+}
+function leaveVR() {
+  if (!vr) return
+  vr = undefined
+  renderer.xr.enabled = false
+  entering = false
+  dirty = true
+  if (!view) {
+    menu()
+    return
+  }
+  renderer.setSize(innerWidth, innerHeight, false)
+  if (state.status === 'playing') {
+    if (normal()) store('auto', state, unlocked)
+    pause()
+  } else finish()
+}
+async function enterVR(mode: string) {
+  if (entering || vr) return
+  if (!navigator.xr) {
+    toast('Bitte im Quest-Browser über HTTPS öffnen.')
+    return
+  }
+  entering = true
+  comfort = document.querySelector<HTMLInputElement>('#comfort')!.checked
+  put('vrComfort', comfort ? 'on' : 'off')
+  try {
+    let next: State | undefined
+    if (mode === 'load') {
+      const raw = get(latest()!)!
+      const rec = read(raw)
+      next = restore(
+        raw,
+        levels.find((l) => l.id === rec.level)!,
+      )
+    } else if (mode !== 'resume') next = createState(levels[0], Number(mode))
+    sound.start()
+    const session = await navigator.xr.requestSession('immersive-vr')
+    vr = session
+    session.addEventListener('visibilitychange', () => {
+      if (session === vr && session.visibilityState !== 'visible') {
+        suspended = true
+        sound.pause()
+      }
+    })
+    renderer.xr.enabled = true
+    renderer.xr.setReferenceSpaceType('local')
+    renderer.xr.setFramebufferScaleFactor(0.82)
+    renderer.xr.setFoveation(0.55)
+    vrCfg = {
+      ...cfg,
+      quality: 0,
+      aa: false,
+      bloom: false,
+      shadows: false,
+      particles: Math.min(0.3, cfg.particles),
+      shake: false,
+      cockpit: true,
+      assist: true,
+    }
+    touch = new Touch()
+    suspended = true
+    await renderer.xr.setSession(session)
+    if (vr !== session) return
+    if (session.supportedFrameRates?.includes(72)) session.updateTargetFrameRate?.(72).catch(() => {})
+
+    if (next) begin(next)
+    else {
+      dirty = true
+      play()
+    }
+    entering = false
+  } catch (e) {
+    console.warn('WebXR', e)
+    entering = false
+    if (vr) {
+      await vr.end().catch(() => {})
+      leaveVR()
+    }
+    toast('VR-Start fehlgeschlagen. Quest-Browser, Berechtigung und Spielstand prüfen.', 6000)
+  }
+}
+function vrStep() {
+  const controls = touch.read(vr!.inputSources, step, comfort)
+  connected = controls.connected
+  if (!connected || vr!.visibilityState !== 'visible') {
+    if (!suspended) sound.pause()
+    suspended = true
+    return
+  }
+  if (controls.pause && state.status === 'playing') {
+    suspended = !suspended
+    if (suspended) sound.pause()
+    return
+  }
+  if (suspended || state.status !== 'playing') {
+    if (controls.missile) {
+      void vr!.end()
+      return
+    }
+    if (deck && controls.cycle) deck.map = !deck.map
+    if (deck?.map) deck.angle += controls.input.x * step * 2.5
+    if (controls.center) deck?.center()
+    if (controls.mode) {
+      comfort = !comfort
+      put('vrComfort', comfort ? 'on' : 'off')
+    }
+    if (controls.input.use) {
+      if (state.status === 'playing') {
+        suspended = false
+        sound.start()
+      } else if (state.status === 'dead') choose('retry')
+      else if (state.level.next) choose('next')
+      else void vr!.end().then(() => choose('credits'))
+    }
+    return
+  }
+  if (controls.cycle) action('cycle')
+  if (controls.missile) action('missile')
+  tick(state, world, controls.input, vrCfg, step)
+  if (state.status !== 'playing') {
+    suspended = true
+    finish()
+  }
+}
+
 function pointer() {
+  if (vr) return
   if (document.pointerLockElement || !canvas.requestPointerLock) return
   try {
     canvas.requestPointerLock()?.catch(() => {
@@ -87,6 +241,8 @@ function stopFlight() {
   toast('')
 }
 function dispose() {
+  deck?.dispose()
+  deck = undefined
   debug?.dispose()
   view?.dispose()
   starMap?.dispose()
@@ -100,12 +256,16 @@ function menu() {
   renderer.toneMappingExposure = 1
   renderer.setPixelRatio(Math.min(1, cfg.resolution))
   renderer.setSize(innerWidth, innerHeight, false)
-  home(!!latest(), !cfg.master)
+  home(!!latest(), !cfg.master, vrAvailable)
 }
 function play() {
   if (dirty) {
     dispose()
-    view = new View(renderer, state, cfg)
+    view = new View(renderer, state, vr ? vrCfg : cfg)
+    if (vr) {
+      deck = new FlightDeck(view.camera)
+      suspended = true
+    }
     if (debugging) debug = new Debug(state, view)
     dirty = false
   }
@@ -113,7 +273,7 @@ function play() {
   starMap = undefined
   ui.innerHTML = ''
   shade.className = ''
-  hud.hidden = false
+  hud.hidden = !!vr
   screen = 'flight'
   previous = performance.now()
   acc = 0
@@ -158,6 +318,7 @@ function pause() {
     'Flug unterbrochen',
     state.level.name,
     button('resume', 'Fortsetzen', 'play', true) +
+      (vrAvailable && normal() ? button('vr', 'VR starten', 'play') : '') +
       (normal() ? button('save', 'Spiel speichern', 'load') + button('load', 'Spiel laden', 'load') : '') +
       button('journal', 'Bordbuch · ' + logs, 'levels') +
       button('settings', 'Einstellungen', 'settings') +
@@ -264,6 +425,12 @@ function choose(id: string) {
   const [k, n] = id.split('-')
   sound.menu()
   switch (k) {
+    case 'vr':
+      vrPanel()
+      return
+    case 'enter':
+      void enterVR(n)
+      return
     case 'full':
       ;(document.fullscreenElement
         ? document.exitFullscreen()
@@ -443,6 +610,7 @@ ui.addEventListener('input', (e) => {
   prefs()
 })
 window.addEventListener('keydown', (e) => {
+  if (vr || entering) return
   if (e.metaKey || e.altKey || e.code === 'F11') return
   if (bind) {
     e.preventDefault()
@@ -508,19 +676,21 @@ window.addEventListener('wheel', (e) => {
   if (screen === 'flight') state.player.primary = (state.player.primary + Math.sign(e.deltaY) + 5) % 5
 })
 window.addEventListener('blur', () => {
-  if (screen === 'flight') pause()
+  if (!vr && screen === 'flight') pause()
 })
 document.addEventListener('pointerlockchange', () => {
+  if (vr) return
   // A browser may grant a pending request after the mission has ended.
   if (document.pointerLockElement === canvas && screen !== 'flight') document.exitPointerLock()
   if (!document.pointerLockElement && screen === 'flight') pause()
 })
 window.addEventListener('resize', () => {
+  if (vr) return
   if (view) view.resize(cfg)
   else renderer?.setSize(innerWidth, innerHeight, false)
 })
 function frame(now: number) {
-  requestAnimationFrame(frame)
+  if (entering) return
   const delta = Math.max(0, (now - previous) / 1000)
   previous = now
   if (!view) {
@@ -529,6 +699,43 @@ function frame(now: number) {
       orbit.draw(renderer, now * 0.001)
       menuTime = now
     }
+    return
+  }
+  if (vr && deck) {
+    const ref = renderer.xr.getReferenceSpace()
+    const pose = ref && renderer.xr.getFrame()?.getViewerPose(ref)
+    if (!pose) {
+      if (!suspended) sound.pause()
+      suspended = true
+      return
+    }
+    deck.track(pose.transform)
+    const dt = Math.min(0.06, delta)
+    acc += dt
+    while (acc >= step && vr) {
+      acc -= step
+      vrStep()
+    }
+    if (!vr || !deck || !view) return
+    deck.draw(state, world, suspended, connected, comfort, now, cfg.monitor)
+    view.draw(state, suspended ? 0 : dt, vrCfg, deck.head)
+    if (!suspended) sound.update(state, world, dt, deck.head)
+    for (const event of state.events)
+      if (event.type === 'checkpoint' && state.status === 'playing') {
+        checkpoint = encode(state, unlocked)
+        if (normal()) store('auto', state, unlocked)
+      }
+    if (
+      normal() &&
+      state.time - lastAuto >= 60 &&
+      state.status === 'playing' &&
+      state.player.hull > 35 &&
+      !state.escape
+    ) {
+      store('auto', state, unlocked)
+      lastAuto = state.time
+    }
+    state.events.length = 0
     return
   }
   if (screen !== 'flight') return
@@ -578,6 +785,7 @@ async function boot() {
     orbit = new Orbit(renderer)
     levels = await Promise.all((await registry()).map(loadLevel))
     sound.configure(cfg)
+    vrAvailable = !!(await navigator.xr?.isSessionSupported('immersive-vr').catch(() => false))
     const id = query.get('level')
     if (testing || (debugging && id)) {
       const level = testing
@@ -585,7 +793,8 @@ async function boot() {
         : levels.find((l) => l.id === id)!
       begin(createState(level, 0))
     } else menu()
-    requestAnimationFrame(frame)
+    renderer.xr.addEventListener('sessionend', leaveVR)
+    renderer.setAnimationLoop(frame)
   } catch (e) {
     panel(
       'Start fehlgeschlagen',

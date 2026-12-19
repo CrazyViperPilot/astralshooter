@@ -13,3 +13,6 @@
 - [ ] Erstspielzeit, Schwierigkeit und Bedienung mit menschlichen Spielern erheben
 
 Alle sechs parallelen Entwicklungsaufträge sind beendet. Die Hauptsitzung koordiniert die Abnahme.
+
+- [x] WebXR-Flug mit beiden Touch-Controllern und eigenständiger Kopfkamera umsetzen
+- [ ] In der Quest 3 Leistung und Komfort im Außenposten, Drohnennest und Finale messen

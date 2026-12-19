@@ -8,3 +8,5 @@ Die sechs parallelen Aufträge sind abgeschlossen. Rettungen, Bordbuch, Zielerfa
 Phase 8 • Der erste Firefox-Endtest deckte ein Problem beim Wechsel von Flug zu Abspann auf. Die Freigabe der Maus wurde korrigiert und per Regressionstest geprüft. Der entpackte statische Build mit 51 Dateien bestand alle drei Playwright-Fälle in Firefox 162 und Chromium 156. Der aus dem Projektarchiv neu erstellte Build entsprach dem Ausgangsstand. In einer gesonderten Kopie bestand eine zusätzliche registrierte Mission ihren Pilotentest. Die Auslieferung umfasst zwei getrennte Archive, die acht Vergleichsbilder, die Anleitungen, den Testbericht und den Entwicklungsstand. Offen bleiben die in BUGS.md benannten Hardware- und Nutzertests.
 
 Gegnergröße • Modelle und Trefferkugeln skalieren gemeinsam auf bis zu 8×. Die Flugradien bleiben unverändert. 49 Tests, Neubau und sechs Pilotmissionen bestanden.
+
+WebXR • Immersive Sitzung über Three.js, schiffsfester Pilotensitz, getrennte Kopfkamera, Touch-Steuerung, Pausenkarte, Komfortmodus und lokale Speicherstände integriert. Die Hardwareabnahme steht aus.

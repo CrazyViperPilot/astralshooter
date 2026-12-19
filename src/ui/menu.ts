@@ -29,11 +29,11 @@ export const icon = (name: string) =>
 export function button(id: string, label: string, ico = '', active = false, disabled = false) {
   return `<button data-id="${id}" class="row ${active ? 'accent' : ''}" ${disabled ? 'disabled' : ''}>${ico ? icon(ico) : ''}<span>${label}</span>${icon('next')}</button>`
 }
-export function home(hasSave: boolean, muted: boolean) {
+export function home(hasSave: boolean, muted: boolean, vrAvailable = false) {
   shade.className = 'orbit'
   ui.innerHTML = `<section class="home"><header><img src="./mark.svg" alt=""> <b>ASTRAL</b><i></i> FLOTTE 07 <aside><button data-id="mute" aria-label="Ton umschalten" title="Ton umschalten">${icon(muted ? 'mute' : 'volume')}</button><button data-id="full" aria-label="Vollbild" title="Vollbild">${icon('full')}</button></aside></header>
  <div class="stack"><h1>ASTRAL<br><em>SHOOTER</em></h1>
- <nav>${hasSave ? button('continue', 'Fortsetzen', 'continue', true) : ''}${button('new', 'Neues Spiel', 'play', !hasSave)}${!hasSave ? button('continue', 'Fortsetzen', 'continue', false, true) : ''}${button('load', 'Spiel laden', 'load')}${button('levels', 'Levelauswahl', 'levels')}<hr>${button('settings', 'Einstellungen', 'settings')}${button('keys', 'Steuerung', 'keys')}${button('credits', 'Credits', 'credits')}</nav></div>
+ <nav>${vrAvailable ? button('vr', 'VR starten', 'play') : ''}${hasSave ? button('continue', 'Fortsetzen', 'continue', true) : ''}${button('new', 'Neues Spiel', 'play', !hasSave)}${!hasSave ? button('continue', 'Fortsetzen', 'continue', false, true) : ''}${button('load', 'Spiel laden', 'load')}${button('levels', 'Levelauswahl', 'levels')}<hr>${button('settings', 'Einstellungen', 'settings')}${button('keys', 'Steuerung', 'keys')}${button('credits', 'Credits', 'credits')}</nav></div>
  <div class="callout"><b>FALKE <strong>07</strong></b><small>TAKTISCHER ABFANGJÄGER</small></div>
  <footer><span><kbd>↑</kbd> <kbd>↓</kbd> Navigieren</span><span><kbd>↵</kbd> Auswählen</span><a href="./editor.html">${icon('edit')} Level-Editor</a></footer></section>`
 }

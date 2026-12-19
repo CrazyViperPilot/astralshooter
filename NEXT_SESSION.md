@@ -26,3 +26,7 @@ npm run dev
 `src/main.ts` steuert Menü und 90-Hz-Simulation, `src/core/world.ts` die räumlichen Abfragen, `src/core/game.ts` die Missionen. `src/rendering/` enthält die Grafik. JSON-Daten stehen in `public/levels/`. Spiel und Editor teilen sich `src/levels/index.ts`. Einstiege sind `/` und `/editor.html`. [Architektur](ARCHITECTURE.md), [Entscheidungen](DECISIONS.md), [Editor](docs/LEVELS.md) und [Spielanleitung](docs/SPIELANLEITUNG.md) erläutern die Details.
 
 Im reinen Software-WebGL dieser Cloud sind Hardwarewerte und subjektive Hörtests nicht nachweisbar. Keine automatische Wiederholung bereits abgeschlossener Prüfungen ohne Änderung oder neu verfügbare Ressourcen.
+
+## Ergänzung für WebXR
+
+Die Veröffentlichung über GitHub Pages wurde freigegeben. Der Branch gh-pages enthält den Inhalt von dist ohne start.py und mit .nojekyll. Bei Änderungen am Spiel auch die beiden ZIP-Archive und Prüfsummen erneuern. Der WebXR-Modus liegt in src/core/touch.ts, src/rendering/vr.ts und src/main.ts. Anleitung und offene Hardwaretests siehe docs/QUEST.md und BUGS.md.

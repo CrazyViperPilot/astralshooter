@@ -43,7 +43,8 @@ export class View {
     if (cfg.bloom) this.post.addPass(new UnrealBloomPass(new T.Vector2(512, 256), 0.29, 0.35, 1.12))
     this.post.addPass(new OutputPass())
     if (cfg.aa) this.post.addPass(new FXAAPass())
-    this.resize(cfg)
+    if (!renderer.xr.isPresenting) this.resize(cfg)
+    else this.camera.aspect = 1.65
   }
   resize(cfg: Settings) {
     this.renderer.setPixelRatio(cfg.resolution)
@@ -53,7 +54,7 @@ export class View {
     this.post.setPixelRatio(cfg.resolution)
     this.post.setSize(innerWidth, innerHeight)
   }
-  draw(s: State, dt: number, cfg: Settings) {
+  draw(s: State, dt: number, cfg: Settings, head?: T.PerspectiveCamera) {
     this.camera.position.copy(s.player.p)
     this.camera.quaternion.copy(s.player.q)
     if (s.events.some((e) => e.type === 'hurt')) this.shock = 0.04
@@ -65,7 +66,11 @@ export class View {
     this.station.update(s, dt)
     this.models.update(s, dt, this.station.visibleAt)
     this.renderer.info.reset()
-    if (cfg.aa || cfg.bloom) this.post.render(dt)
+    if (head) {
+      this.models.vrCockpit()
+      this.camera.updateMatrixWorld()
+      this.renderer.render(this.scene, head)
+    } else if (cfg.aa || cfg.bloom) this.post.render(dt)
     else this.renderer.render(this.scene, this.camera)
   }
   dispose() {

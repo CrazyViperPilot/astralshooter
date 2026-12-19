@@ -1,5 +1,7 @@
 # Flughandbuch der Falke 07
 
+Auf der Meta Quest 3 siehe [WebXR und Touch-Steuerung](QUEST.md). Die folgenden Standardtasten gelten für die Desktop-Version.
+
 ## Erster Flug
 
 Wähle **Neues Spiel** und einen der vier Schwierigkeitsgrade. Für deinen ersten Anflug eignet sich **Einsteiger**. **Normal**, **Veteran** und **Albtraum** erhöhen den Druck durch Gegner und reduzieren die Ausbeute einiger Vorräte. Die Schwierigkeit gilt für die laufende Kampagne.

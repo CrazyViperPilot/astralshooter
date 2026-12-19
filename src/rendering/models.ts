@@ -210,6 +210,9 @@ export class Models {
     this.effects.update(state, dt)
   }
 
+  vrCockpit() {
+    this.cockpit.root.scale.setScalar(0.68)
+  }
   private release(view: EnemyView) {
     view.root.removeFromParent()
     const pool = this.inactive.get(view.kind) ?? []

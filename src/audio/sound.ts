@@ -342,7 +342,7 @@ export class Sound {
     this.nextBeat = 0
   }
 
-  update(s: State, world: World, dt: number): void {
+  update(s: State, world: World, dt: number, head?: import('three').PerspectiveCamera): void {
     const kit = this.kit
     if (!kit || kit.context.state !== 'running') return
     const now = kit.context.currentTime
@@ -355,7 +355,7 @@ export class Sound {
       this.cooldowns.clear()
     }
     this.lastTime = s.time
-    this.listener(s, kit.context.listener, now)
+    this.listener(s, kit.context.listener, now, head)
     const chamber = world.room(s.player.p)
     const [pitch, color, rumble] = roomPresets[chamber?.sound ?? 'transit'] ?? roomPresets.transit
     const dimensions = chamber?.size ?? [8, 8, 8]
@@ -381,10 +381,15 @@ export class Sound {
     } else this.nextBeat = 0
   }
 
-  private listener(s: State, listener: AudioListener, now: number) {
+  private listener(s: State, listener: AudioListener, now: number, head?: import('three').PerspectiveCamera) {
     const p = s.player.p
-    this.look.set(0, 0, -1).applyQuaternion(s.player.q)
-    this.top.set(0, 1, 0).applyQuaternion(s.player.q)
+    if (head) {
+      head.getWorldDirection(this.look)
+      this.top.setFromMatrixColumn(head.matrixWorld, 1).normalize()
+    } else {
+      this.look.set(0, 0, -1).applyQuaternion(s.player.q)
+      this.top.set(0, 1, 0).applyQuaternion(s.player.q)
+    }
     listener.positionX.setTargetAtTime(p.x, now, 0.025)
     listener.positionY.setTargetAtTime(p.y, now, 0.025)
     listener.positionZ.setTargetAtTime(p.z, now, 0.025)
