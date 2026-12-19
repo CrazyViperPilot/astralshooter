@@ -1,5 +1,9 @@
 # Testbericht für Astralshooter 1.0
 
+## Kabine, Gegner und Laserpulse
+
+54 Unit-Tests, Produktionsbuild und simulierter WebXR-Flug mit Sitz, Touch, Pause und Rückkehr zum Browser bestanden. Mit `node tools/check-art.mjs` wurden inszenierte Ansichten eines Gefechts und der Kabine in Chromium aufgenommen und auf Sichtfreiheit und Lesbarkeit geprüft. Die Stereoaufnahme stammt aus dem separaten WebXR-Test. Räumlicher Eindruck und Bildrate dieser Version auf der Quest 3 bleiben UNVERIFIED.
+
 ## Stufenlose VR-Steuerung
 
 54 Unit-Tests und der simulierte WebXR-Flug bestanden. Die Achsentests prüfen geringe, mittlere und volle Auslenkung, gehaltenen Stick und Richtungswechsel mit und ohne Komfortmodus. Der Praxistest der geänderten Steuerung auf der Quest steht aus.

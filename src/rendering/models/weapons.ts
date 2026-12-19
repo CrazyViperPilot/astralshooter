@@ -1,3 +1,5 @@
+import { pulse } from './pulse'
+import type { Quaternion as Rotation } from 'three'
 import {
   Group,
   IcosahedronGeometry,
@@ -14,10 +16,10 @@ import type { Shot } from '../../core/types'
 import { bake, box, glow, loft, mesh, metal, tube } from './kit'
 
 export const shotColors = [
-  0x62eaff, 0x55ffb7, 0xfac06a, 0x8c88ff, 0xff8046, 0xffa45d, 0x71ddff, 0xcd84ff, 0xff5937, 0xefaf40,
+  0x18ff9e, 0x55ffb7, 0xfac06a, 0x8c88ff, 0xff8046, 0xffa45d, 0x71ddff, 0xcd84ff, 0xff5937, 0xefaf40,
 ]
 export const hostileColors = [
-  0xff4e50, 0x67ff9b, 0xffc96e, 0xab86ff, 0xff69a5, 0xffa272, 0xff6756, 0xe275ff, 0xff502b, 0xff9542,
+  0xff2036, 0x67ff9b, 0xffc96e, 0xab86ff, 0xff69a5, 0xffa272, 0xff6756, 0xe275ff, 0xff502b, 0xff9542,
 ]
 
 const maximum = 160
@@ -47,17 +49,7 @@ export class Weapons {
         const halo = glow(color, 1.65)
         switch (type) {
           case 0:
-            loft(batch, primary, [
-              [-0.55, 0.012, 0.014, -0.014],
-              [-0.35, 0.043, 0.045, -0.045],
-              [0.24, 0.037, 0.039, -0.039],
-              [0.52, 0.012, 0.016, -0.016],
-            ])
-            loft(batch, white, [
-              [-0.58, 0.009, 0.009, -0.009],
-              [-0.32, 0.024, 0.024, -0.024],
-              [0.27, 0.016, 0.018, -0.018],
-            ])
+            box(batch, pulse(colors === hostileColors), 0, 0, 1.26, 1.14, 1.14, 3.68)
             break
           case 1:
             mesh(batch, new IcosahedronGeometry(0.205, 1), primary).scale.set(0.91, 0.91, 1.32)
@@ -155,7 +147,10 @@ export class Weapons {
     }
   }
 
-  update(shots: Shot[]) {
+  private offsets = new WeakMap<Shot, Vector3>()
+  private center = new Vector3()
+  private barrel = 1
+  update(shots: Shot[], orientation: Rotation) {
     this.used.fill(0)
     for (const shot of shots) {
       const type = shot.type + (shot.hostile ? 10 : 0)
@@ -168,8 +163,24 @@ export class Weapons {
         this.matrix.compose(shot.p, this.mineRotation, this.size)
       } else {
         this.direction.copy(shot.v).normalize()
+        this.center.copy(shot.p)
+        if (shot.type === 0) {
+          // Grow the trail behind the leading edge and converge on the physical shot line.
+          const travel = shot.age * shot.v.length()
+          this.size.z = Math.max(0.02, Math.min(1, (travel - 0.65) / 3.2))
+          if (!shot.hostile) {
+            let offset = this.offsets.get(shot)
+            if (!offset) {
+              this.barrel *= -1
+              offset = new Vector3(0.94 * this.barrel, -0.47, 0).applyQuaternion(orientation)
+              this.offsets.set(shot, offset)
+            }
+            this.center.addScaledVector(offset, Math.max(0, 1 - travel / 21))
+            if (travel < 21) this.direction.addScaledVector(offset, -1 / 21).normalize()
+          }
+        }
         this.rotation.setFromUnitVectors(forward, this.direction)
-        this.matrix.compose(shot.p, this.rotation, this.size)
+        this.matrix.compose(this.center, this.rotation, this.size)
       }
       const index = this.used[type]++
       for (const model of models) model.setMatrixAt(index, this.matrix)

@@ -1,3 +1,4 @@
+import { outerHull } from './hull'
 import {
   DodecahedronGeometry,
   Group,
@@ -47,7 +48,7 @@ export function enemyPrototypes() {
   const source = new Map<Kind, Group>()
 
   for (const kind of kinds) {
-    const armor = metal(armorColors[kind], 0.43, 0.47)
+    const armor = metal(armorColors[kind], 0.36, 0.37)
     const light = glow(enemyColors[kind], 2.65)
     const root = new Group()
     const frame = new Group()
@@ -507,6 +508,7 @@ export function enemyPrototypes() {
         break
     }
 
+    outerHull(frame, kind, enemyColors[kind])
     for (const part of [frame, rotor, weak, aft, port, starboard]) {
       if (part.children.length) root.add(bake(part))
     }

@@ -283,7 +283,7 @@ export class Effects {
         const hostile = event.type === 'enemyFire'
         const light = hostile ? (hostileColors[type] ?? color) : color
         const large = type === 4 || type === 8
-        this.sparkLight(p, light, large ? 12 : 4.5, large ? 0.19 : 0.084, large ? 9 : 5)
+        this.sparkLight(p, light, large ? 12 : type === 0 ? 8 : 4.5, large ? 0.19 : 0.084, large ? 9 : 5)
         this.scatter(p, light, large ? 12 : 4, large ? 1.08 : 0.5)
         if (this.options.particles > 0) this.spawn(p, light, 3, large ? 0.64 : 0.3, 0.105, 0)
         break

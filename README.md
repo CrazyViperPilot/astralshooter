@@ -6,6 +6,8 @@ Ein deutschsprachiger 3D-Weltraumshooter für Desktop-Browser. Im Jahr 2387 übe
 
 ![Hauptmenü mit Falke 07 vor dem Planeten](docs/images/menu.jpg)
 
+[Gegner und Laserpulse](docs/images/pulse.jpg) · [Blick aus der VR-Kabine](docs/images/front.jpg) · [Seitenkonsole](docs/images/cabin.jpg) · Inszenierte Testszenen im Spiel
+
 **[Spiel-ZIP](https://github.com/CrazyViperPilot/astralshooter/raw/refs/heads/main/downloads/Astralshooter-Spiel.zip)** · [Projekt-ZIP](https://github.com/CrazyViperPilot/astralshooter/raw/refs/heads/main/downloads/Astralshooter-Projekt.zip) · [Steuerung und Kampagne](docs/SPIELANLEITUNG.md) · [Eigene Level](docs/LEVELS.md)
 
 ## Spielen

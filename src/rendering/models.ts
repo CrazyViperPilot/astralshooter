@@ -206,7 +206,7 @@ export class Models {
       )
     }
     this.cockpit.update(state, dt)
-    this.weapons.update(state.shots)
+    this.weapons.update(state.shots, state.player.q)
     this.effects.update(state, dt)
   }
 

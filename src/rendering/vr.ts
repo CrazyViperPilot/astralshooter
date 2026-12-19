@@ -1,3 +1,4 @@
+import { cabin } from './models/cabin'
 import {
   CanvasTexture,
   Group,
@@ -19,6 +20,7 @@ import type { World } from '../core/world'
 // The ship is the parent of the seat, instruments and gun sight. Only the eyes track the head.
 export class FlightDeck {
   readonly head = new PerspectiveCamera(75, 1, 0.04, 450)
+  private cabin = cabin()
   private seat = new Group()
   private canvas = document.createElement('canvas')
   private ctx = this.canvas.getContext('2d')!
@@ -65,7 +67,7 @@ export class FlightDeck {
     this.sight.position.z = -12
     this.sight.scale.setScalar(12)
     this.sight.renderOrder = 9998
-    ship.add(this.seat, this.panel, this.sight)
+    ship.add(this.seat, this.panel, this.sight, this.cabin.hull)
   }
   center() {
     this.centered = false
@@ -108,6 +110,7 @@ export class FlightDeck {
     this.panel.position.set(0, 0, menu ? -1.35 : -1.85)
     if (now < this.next) return
     this.next = now + 66
+    this.cabin.update(s)
     const c = this.ctx
     c.clearRect(0, 0, 1024, 512)
     c.fillStyle = 'rgba(3,14,24,.91)'
@@ -267,6 +270,7 @@ export class FlightDeck {
     this.texture.needsUpdate = true
   }
   dispose() {
+    this.cabin.dispose()
     this.sight.removeFromParent()
     this.sight.geometry.dispose()
     this.sight.material.dispose()
