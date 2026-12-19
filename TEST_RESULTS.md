@@ -1,5 +1,9 @@
 # Testbericht für Astralshooter 1.0
 
+## Aktuelle Gegnergröße
+
+Modelle und Trefferflächen sind halb so groß wie in der WebXR-Erstfassung, maximal vierfach gegenüber der ursprünglichen Größe. 53 Tests und sechs Pilotmissionen bestanden. Der neue Test prüft die Geometrie aller elf Modelle in Grundpose und die Bewegung ihrer Flugradien entlang der Mitte eines vertikalen 8-m-Schachts. Frühere Vergleichsbilder zeigen den jeweiligen damaligen Stand.
+
 ## WebXR-Aktualisierung
 
 Der Build mit WebXR bestand 52 Unit-Tests, die Prüfung aller sechs Level, den Kampagnentest auf Einsteiger und vier Chromium-Tests einschließlich Spielstandimport vor dem letzten Ausgang. Der WebXR-Test simuliert eine Sitzung mit zwei Augen und zwei Controllern. Er prüft Blickdrehung bei unveränderter Schiffsausrichtung, Vorwärtsflug, Pause, Ausstieg und gespeicherten Fortschritt. Die [Stereoaufnahme](docs/images/vr-simulation.png) zeigt das Pausenmenü. Die Ausgabe und Geschwindigkeit auf einer echten Quest 3 sind **UNVERIFIED**. Siehe [Quest-Anleitung](docs/QUEST.md).

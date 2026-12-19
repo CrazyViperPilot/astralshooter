@@ -1,3 +1,5 @@
+import { Mesh } from 'three'
+import { enemyPrototypes } from '../../src/rendering/models/enemies'
 import { targetRadius } from '../../src/core/targetSize'
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
@@ -267,10 +269,10 @@ describe('Gegnerverhalten', () => {
   )
 })
 
-it('trifft eine achtfach vergrößerte Drohne auch sechs Meter neben der Mitte', () => {
-  const { s, world } = arena({ enemies: [{ kind: 'scout', at: [6, 0, -25] }] })
+it('trifft eine vierfach vergrößerte Drohne auch drei Meter neben der Mitte', () => {
+  const { s, world } = arena({ enemies: [{ kind: 'scout', at: [3, 0, -25] }] })
   const drone = s.enemies[0]
-  expect(targetRadius(s, drone)).toBeCloseTo(8 * drone.radius)
+  expect(targetRadius(s, drone)).toBeCloseTo(4 * drone.radius)
   launch(s, world, s.player.p, forward, 2, 90)
   updateShots(s, world, 0.2)
   expect(drone.hp).toBe(0)
@@ -279,7 +281,37 @@ it('trifft eine achtfach vergrößerte Drohne auch sechs Meter neben der Mitte',
 it('begrenzt die Zielgröße im Tunnel und nah am Cockpit', () => {
   const { s } = arena({ rooms: [room('A'), room('B', -90)], links: [{ a: 'A', b: 'B' }] })
   const drone = spawn('gunner', new Vector3(0, 0, -45), 0)
-  expect(targetRadius(s, drone)).toBe(2.5)
+  expect(targetRadius(s, drone)).toBe(1.25)
   drone.p.set(0, 0, -2)
-  expect(targetRadius(s, drone)).toBe(drone.radius)
+  expect(targetRadius(s, drone)).toBe(drone.radius * 0.5)
+})
+
+it('lässt alle elf Gegnermodelle samt Flugradius durch einen 8-m-Schacht', () => {
+  const { s, world } = arena({
+    rooms: [room('A'), { ...room('B'), at: [0, 60, 0] }],
+    links: [{ a: 'A', b: 'B' }],
+  })
+  const models = enemyPrototypes()
+  expect(models.size).toBe(11)
+  for (const [kind, model] of models) {
+    const enemy = spawn(kind, new Vector3(0, 30, 0), 0)
+    const scale = targetRadius(s, enemy) / enemy.radius
+    model.scale.setScalar(scale)
+    model.updateMatrixWorld(true)
+    let extent = 0
+    const v = new Vector3()
+    model.traverse((part) => {
+      if (!(part instanceof Mesh)) return
+      const positions = part.geometry.attributes.position
+      for (let i = 0; i < positions.count; i++) {
+        v.fromBufferAttribute(positions, i).applyMatrix4(part.matrixWorld)
+        extent = Math.max(extent, v.length())
+      }
+    })
+    expect(extent, kind).toBeGreaterThan(0)
+    expect(extent, kind).toBeLessThan(4)
+    const start = new Vector3()
+    world.move(start, new Vector3(0, 60, 0), enemy.radius, 1, s.doors)
+    expect(start.y, kind).toBeCloseTo(60)
+  }
 })
