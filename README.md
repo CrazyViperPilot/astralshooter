@@ -45,3 +45,5 @@ Für die letzten drei Befehle einmalig `npx playwright install chromium` ausfüh
 - [Testbericht mit Messumgebung](TEST_RESULTS.md) · [Einschränkungen](BUGS.md) · [Abnahme](PROJECT.md#24-definition-of-done) · [Lizenzen](ASSET_LICENSES.md)
 
 Die Kampagne wurde per Simulation auf Einsteiger abgeschlossen. Spielzeit menschlicher Erstspieler, reale GPU-Leistung und die Prüfung mit einem physischen Controller sind offen.
+
+Der optionale Endtest erzeugt über `PILOT_SAVE_DIR` einen Spielstand vor dem letzten Ausgang, importiert ihn im Browser und prüft den Abspann. Die Befehle für Chromium und Firefox stehen im [Testbericht](TEST_RESULTS.md#reproduzierbarkeit).

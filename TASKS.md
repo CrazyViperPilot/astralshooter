@@ -8,7 +8,7 @@
 - [x] Rettungskapseln und Bordbuch ergänzen
 - [x] Alle sechs Level per Pilot abschließen und Vergleichsbilder prüfen
 - [x] Dokumentation, Build und Paketwerkzeug erstellen
-- [ ] Archive nach Entpacken prüfen und auf main ausliefern
+- [x] Archive erzeugen und entpackten Build in Chromium und Firefox prüfen
 - [ ] Auf echter Hardware Bildraten, Dauerbetrieb, Controller und räumliche Wiedergabe prüfen
 - [ ] Erstspielzeit, Schwierigkeit und Bedienung mit menschlichen Spielern erheben
 

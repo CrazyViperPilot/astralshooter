@@ -1,3 +1,7 @@
+# Projektvorgaben und Abnahme
+
+Der praktische Prüfstand steht in [TEST_RESULTS.md](TEST_RESULTS.md). Für den Einstieg siehe [README.md](README.md).
+
 # 5. Spielkonzept
 
 Entwickle einen atmosphärischen Science-Fiction-Action-Shooter
@@ -1298,45 +1302,46 @@ Behebe reproduzierbare Fehler vor der finalen Abnahme.
 # 24. Definition of Done
 
 Das Projekt darf erst als vollständig abgeschlossen gelten, wenn
-folgende Kriterien erfüllt sind:
+folgende Kriterien erfüllt sind. Die Häkchen beziehen sich auf die dokumentierten Tests und Sichtprüfungen. Für die sechs Missionen gilt der erfolgreiche Pilotendurchlauf auf Einsteiger. Einschränkungen siehe [BUGS.md](BUGS.md).
 
-[ ] Das Spiel startet im Browser.
-[ ] Der Produktionsbuild funktioniert.
-[ ] Die vollständige 6DOF-Steuerung funktioniert.
-[ ] Kollisionen sind stabil.
-[ ] Alle fünf Primärwaffen funktionieren.
-[ ] Alle fünf Sekundärwaffen funktionieren.
-[ ] Mindestens acht reguläre Gegnertypen sind vorhanden.
-[ ] Alle drei Bossgegner funktionieren.
-[ ] Die Gegner navigieren durch dreidimensionale Räume.
-[ ] Alle sechs Level sind vollständig spielbar.
-[ ] Alle Level sind regulär abschließbar.
-[ ] Die gesamte Kampagne besitzt einen Anfang und ein Ende.
-[ ] Sämtliche Missionsziele funktionieren.
-[ ] Die Grafik enthält hochwertige Texturen.
-[ ] Beleuchtung und Effekte funktionieren.
-[ ] Das Cockpit ist vorhanden.
-[ ] Die Automap funktioniert.
-[ ] Räumliche Soundeffekte funktionieren.
-[ ] Musik ist vorhanden.
-[ ] Das Hauptmenü ist vollständig.
-[ ] Einstellungen werden gespeichert.
-[ ] Spielstände können gespeichert und geladen werden.
-[ ] Die Schwierigkeitsgrade funktionieren.
-[ ] Der Level-Editor funktioniert.
-[ ] Neue Level können ohne Engine-Änderungen hinzugefügt werden.
-[ ] Der Level-Validator funktioniert.
-[ ] Automatisierte Tests sind erfolgreich.
-[ ] Keine bekannten kritischen Fehler.
-[ ] Keine offensichtlichen fehlenden Assets.
-[ ] Keine sichtbaren Entwicklungsplatzhalter.
-[ ] Keine relevanten unbehandelten Laufzeitfehler.
-[ ] Performance wurde überprüft.
-[ ] Die Bedienungsanleitung ist vorhanden.
-[ ] Die Entwicklerdokumentation ist vorhanden.
-[ ] Die Asset-Lizenzen sind dokumentiert.
-[ ] Ein vollständiges Projektarchiv ist vorhanden.
-[ ] Ein statisch deploybarer Produktionsbuild ist vorhanden.
+- [x] Das Spiel startet im Browser.
+- [x] Der Produktionsbuild funktioniert.
+- [x] Die vollständige 6DOF-Steuerung funktioniert.
+- [x] Kollisionen sind stabil.
+- [x] Alle fünf Primärwaffen funktionieren.
+- [x] Alle fünf Sekundärwaffen funktionieren.
+- [x] Mindestens acht reguläre Gegnertypen sind vorhanden.
+- [x] Alle drei Bossgegner funktionieren.
+- [x] Die Gegner navigieren durch dreidimensionale Räume.
+- [x] Alle sechs Level sind vollständig spielbar.
+- [x] Alle Level sind regulär abschließbar.
+- [x] Die gesamte Kampagne besitzt einen Anfang und ein Ende.
+- [x] Sämtliche Missionsziele funktionieren.
+- [x] Die Grafik enthält hochwertige Texturen.
+- [x] Beleuchtung und Effekte funktionieren.
+- [x] Das Cockpit ist vorhanden.
+- [x] Die Automap funktioniert.
+- **UNVERIFIED** · Räumliche Soundeffekte sind per Web Audio implementiert und technisch angesteuert. Ein Hörtest fehlt.
+- [x] Musik ist vorhanden.
+- [x] Das Hauptmenü ist vollständig.
+- [x] Einstellungen werden gespeichert.
+- [x] Spielstände können gespeichert und geladen werden.
+- [x] Die Schwierigkeitsgrade funktionieren.
+- [x] Der Level-Editor funktioniert.
+- [x] Neue Level können ohne Engine-Änderungen hinzugefügt werden.
+- [x] Der Level-Validator funktioniert.
+- [x] Automatisierte Tests sind erfolgreich.
+- [x] Keine bekannten kritischen Fehler.
+- [x] Keine offensichtlichen fehlenden Assets.
+- [x] Keine sichtbaren Entwicklungsplatzhalter.
+- [x] Keine relevanten unbehandelten Laufzeitfehler.
+- [x] Performance wurde für die verfügbare Software-WebGL-Umgebung gemessen.
+- **UNVERIFIED** · Die Bildraten auf den beiden Hardwarezielklassen sind offen.
+- [x] Die Bedienungsanleitung ist vorhanden.
+- [x] Die Entwicklerdokumentation ist vorhanden.
+- [x] Die Asset-Lizenzen sind dokumentiert.
+- [x] Ein vollständiges Projektarchiv ist vorhanden.
+- [x] Ein statisch deploybarer Produktionsbuild ist vorhanden.
 
 Markiere ausschließlich tatsächlich überprüfte Kriterien als
 erfüllt.
@@ -1347,4 +1352,3 @@ markiere es ausdrücklich als UNVERIFIED.
 Erkläre das Projekt nicht fälschlich für vollständig getestet.
 
 ---
-

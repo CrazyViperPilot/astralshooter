@@ -92,3 +92,19 @@ Die erste Serie zeigte beim schnellen Levelwechsel kurz das Ziel der vorigen Mis
 ## Offene Nachweise
 
 **UNVERIFIED** bleiben 60 FPS bei 1920 × 1080 auf Hoch, 30 FPS auf schwächerer Hardware, mehrstündiger Echtzeitbetrieb, die Spielzeit neuer Spieler, die räumliche Wiedergabe über Kopfhörer, physische Controller sowie separate Tests in Google Chrome, Edge und Safari. Die [Abnahmeliste](PROJECT.md#24-definition-of-done) unterscheidet diese Nachweise vom getesteten Funktionsumfang.
+
+## Abnahme der Pakete
+
+Der entpackte Spielbuild wurde über das mitgelieferte `start.py` auf 127.0.0.1 bereitgestellt. Lediglich das automatische Öffnen des Standardbrowsers wurde in der Testumgebung unterdrückt. Die Tests starteten eigene Browser und verwendeten den unveränderten Inhalt des Archivs.
+
+| Produktionsbuild | Spiel und Speichern | Editor-Rundlauf | Import, Abschluss und Abspann |
+| --- | --- | --- | --- |
+| Chromium 156 | bestanden | bestanden | bestanden |
+| Firefox 162 | bestanden | bestanden | bestanden |
+
+Der erste Firefox-Endtest hatte einen ausbleibenden Klick auf den Abspann gezeigt. Nach der Änderung an der Mausfreigabe bestanden der gezielte Wiederholungstest und die gesamte Serie. Der importierte Stand wurde im regulären Simulationslauf kurz vor dem Ausgang der Singularität erzeugt. Das Spiel erreichte das Ergebnisfenster, ließ die Maus frei, setzte die lokale Abschlussmarkierung und öffnete den Abspann. Bei der abschließenden Serie trat kein HTTP-404 auf. In den geprüften Abläufen blieben keine kritischen Laufzeitfehler bekannt.
+
+- Das Spielarchiv enthält 51 Dateien. SHA-256 des getesteten Archivs ist `2a2ebcc32b234dca6d21f0567bcc80c5a6f7c235367a3222f8dfd66cc788fbb4`.
+- `tools/package.py` vergleicht jeden Archiveintrag mit den Bytes im Git-Baum. Das Projektarchiv umfasst Quellcode, Dokumentation, Tests, Bilder und Build. Es enthält keine installierten Pakete und keine verschachtelten ZIPs.
+- In einer ausgepackten Projektkopie liefen `npm ci`, der Neubau, alle 47 Unit-Tests und die Levelprüfung erfolgreich. Das Verzeichnis `dist` stimmte beim Dateivergleich mit dem Ausgangsbuild überein.
+- In einer separaten Kopie wurde eine Variante des Außenpostens unter der neuen Kennung `flugschule` an den Anfang der Registry gesetzt. Die Prüfung aller sieben Karten und der Pilotendurchlauf der neuen Karte gelangen ohne Engine-Änderung. Das ausgelieferte Projekt enthält ausschließlich die sechs regulären Stationen.
