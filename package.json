@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "validate-levels": "tsx tools/validate.ts",
-    "test:campaign": "tsx tools/pilot.ts"
+    "test:campaign": "tsx tools/pilot.ts",
+    "screenshots": "node tools/screens.mjs",
+    "test:performance": "node tools/performance.mjs"
   },
   "repository": {
     "type": "git",

@@ -189,17 +189,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "id",
-        "name",
-        "at",
-        "size",
-        "rotation",
-        "material",
-        "light",
-        "decor",
-        "sound"
-      ]
+      "required": ["id", "name", "at", "size", "rotation", "material", "light", "decor", "sound"]
     },
     "link": {
       "type": "object",
@@ -211,19 +201,10 @@
           "$ref": "#/$defs/id"
         },
         "door": {
-          "enum": [
-            "auto",
-            "red",
-            "blue",
-            "secret",
-            "mission"
-          ]
+          "enum": ["auto", "red", "blue", "secret", "mission"]
         }
       },
-      "required": [
-        "a",
-        "b"
-      ]
+      "required": ["a", "b"]
     },
     "item": {
       "type": "object",
@@ -243,6 +224,7 @@
             "blue",
             "charger",
             "workshop",
+            "rescue",
             "terminal",
             "machine",
             "log",
@@ -264,20 +246,12 @@
           "pattern": "\\S"
         }
       },
-      "required": [
-        "type",
-        "at"
-      ],
+      "required": ["type", "at"],
       "dependentSchemas": {
         "objective": {
           "properties": {
             "type": {
-              "enum": [
-                "terminal",
-                "machine",
-                "factory",
-                "barrel"
-              ]
+              "enum": ["rescue", "terminal", "machine", "factory", "barrel"]
             }
           }
         }
@@ -314,10 +288,7 @@
           "maximum": 3
         }
       },
-      "required": [
-        "kind",
-        "at"
-      ]
+      "required": ["kind", "at"]
     }
   }
 }

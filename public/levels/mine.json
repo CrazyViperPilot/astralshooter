@@ -64,6 +64,7 @@
     {"type":"invincible","at":[3,-44,-130]},
     {"type":"ammo","at":[-4,-43,-133]},
     {"type":"terminal","at":[0,46,-142],"text":"Seilsteuerung online. Die Lastenschleuse reagiert auf die kombinierte Freigabe.","objective":"Seilsteuerung überbrücken"},
+    {"type":"rescue","at":[53,47,-83],"text":"Der letzte Schichtleiter ist in Sicherheit. Die Maschinen förderten nach der Abschaltung weiter. Im Erz steckt ein fremdes Gitter."},
     {"type":"exit","at":[0,46,-226],"text":"Kurs auf den Schmelzkern"}
   ],
   "enemies": [

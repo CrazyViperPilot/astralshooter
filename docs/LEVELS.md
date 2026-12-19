@@ -31,3 +31,11 @@ Das [JSON-Schema](../public/levels/level.schema.json) dokumentiert Formatversion
 Ein Tunnel hat einen Querschnitt von 8 × 8. Seine Raumzentren müssen in zwei Koordinaten übereinstimmen und sich in der dritten unterscheiden. Die Tür sitzt mittig zwischen den Raumwänden. Mit `red` und `blue` öffnet die passende Berechtigung die Tür, mit `auto` die Annäherung. `secret` reagiert auf Bedienung und `mission` auf erledigte Pflichtziele. Für Pflichtziele eignen sich Terminals und Maschinen zur Bedienung sowie zerstörbare Fabriken, Fässer und Gegner. Ein Ausgang löst den Übergang erst nach Erfüllung der Pflichtziele aus.
 
 Speichere dein Level als `public/levels/<id>.json`. Trage die ID in [registry.json](../public/levels/registry.json) ein und setze für einen Kampagnenübergang bei Bedarf das `next`-Feld des Vorgängers. `npm run validate-levels` prüft alle registrierten Dateien einschließlich Dateinamen, Zielreferenzen, zyklischen Übergängen, Verbindungen und Erreichbarkeit. Danach lädt das Spiel die Karte über die Levelauswahl.
+
+## Beispiel für eine Bergung
+
+Platziere unter **Objekte** eine Rettungskapsel (`rescue`) in einem erreichbaren Raum. Trage unter **Missionsziel** etwa „Techniker bergen“ und als Nachricht den Funkspruch ein. Ohne Missionsziel ist die Rettung optional. Im Testflug dicht an die Kapsel fliegen und F drücken. Die Rettung erhöht den Schild um bis zu 20 Punkte und erscheint im Bordbuch. Das Objekt lässt sich nur einmal bedienen.
+
+![Editor mit dem Außenposten](images/editor.jpg)
+
+Die Levelauswahl folgt dem gespeicherten Freischaltstand. Um eine angehängte Mission regulär freizuschalten, verknüpfe sie über `next` mit einem erreichbaren Vorgänger. Für den direkten Test genügt **Testspielen** im Editor. Bei einem blockierten neuen Tab die Pop-up-Freigabe für den lokalen Server prüfen.

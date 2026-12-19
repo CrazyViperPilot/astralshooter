@@ -1,7 +1,7 @@
 import * as T from 'three'
-import {ship} from './models/ship'
+import { ship } from './models/ship'
 // Render the distant sky once. fBm layers mapped onto the limb of a sphere.
-const sky=`
+const sky = `
 varying vec2 vUv;
 float hash(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*.1031);
@@ -52,44 +52,72 @@ void main(){
  col+=vec3((hash(gl_FragCoord.xy)-.5)*.032);
  gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(2.2)),1.);
 }`
-export class Orbit{
- scene=new T.Scene()
- camera=new T.PerspectiveCamera(36,1,.1,180)
- craft=ship()
- sky=new T.WebGLRenderTarget(1440,810,{type:T.HalfFloatType})
- rocks=new T.Group()
- constructor(renderer:T.WebGLRenderer){
- const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:sky}))
- renderer.setRenderTarget(this.sky);renderer.render(quad,new T.Camera());renderer.setRenderTarget(null)
- quad.material.dispose();quad.geometry.dispose()
- this.scene.background=this.sky.texture
- const sun=new T.DirectionalLight(0xffe6c9,3.8);sun.position.set(-5,9,-4)
- const rim=new T.DirectionalLight(0x7ddcff,6);rim.position.set(1,4,7)
- const edge=new T.DirectionalLight(0xff7832,2);edge.position.set(-4,-2,-6)
- this.scene.add(this.craft,sun,rim,edge,new T.HemisphereLight(0xc3e6ff,0x647ba1,1.27))
- this.camera.position.set(-16,8,-11);this.camera.lookAt(0,0,0);this.scene.add(this.camera);this.camera.add(this.rocks)
- const rock=new T.IcosahedronGeometry(1,1),mat=new T.MeshStandardMaterial({color:0x344256,roughness:.91,flatShading:true})
- const attr=rock.attributes.position
- for(let i=0;i<attr.count;i++){
- const a=attr.getX(i),b=attr.getY(i),c=attr.getZ(i),k=.86+.19*Math.sin(29*a+47*b+c*13)
- attr.setXYZ(i,a*k,b*k,c*k)
- }
- let seed=127
- const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
- for(let i=0;i<135;i++){
- const m=new T.Mesh(rock,mat),x=(rnd()-.5)*60
- m.position.set(x,(rnd()-.5)*10+9-x*.39,-32-rnd()*21)
- const size=.055+0.81*Math.pow(rnd(),6)
- m.scale.set(size,.63*size,.73*size);m.rotation.set(rnd()*6,rnd()*6,rnd()*6);this.rocks.add(m)
- }
- }
- draw(renderer:T.WebGLRenderer,time:number){
- const w=innerWidth,h=innerHeight,a=w/h
- this.camera.fov=2*Math.atan(Math.max(.263,.475/a))*180/Math.PI
- this.camera.setViewOffset(w,h,-w*(a<1?.23:.184),h*(a<1?-.22:-.017),w,h)
- this.craft.rotation.set(.04*Math.sin(time*.4),.15+.09*Math.sin(time*.23),-.16+.045*Math.cos(time*.41))
- this.craft.position.y=.12*Math.sin(time*.81)
- this.rocks.position.x=Math.sin(time*.027)*4
- renderer.render(this.scene,this.camera)
- }
+export class Orbit {
+  scene = new T.Scene()
+  camera = new T.PerspectiveCamera(36, 1, 0.1, 180)
+  craft = ship()
+  sky = new T.WebGLRenderTarget(1440, 810, { type: T.HalfFloatType })
+  rocks = new T.Group()
+  constructor(renderer: T.WebGLRenderer) {
+    const quad = new T.Mesh(
+      new T.PlaneGeometry(2, 2),
+      new T.ShaderMaterial({
+        vertexShader: 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}',
+        fragmentShader: sky,
+      }),
+    )
+    renderer.setRenderTarget(this.sky)
+    renderer.render(quad, new T.Camera())
+    renderer.setRenderTarget(null)
+    quad.material.dispose()
+    quad.geometry.dispose()
+    this.scene.background = this.sky.texture
+    const sun = new T.DirectionalLight(0xffe6c9, 3.8)
+    sun.position.set(-5, 9, -4)
+    const rim = new T.DirectionalLight(0x7ddcff, 6)
+    rim.position.set(1, 4, 7)
+    const edge = new T.DirectionalLight(0xff7832, 2)
+    edge.position.set(-4, -2, -6)
+    this.scene.add(this.craft, sun, rim, edge, new T.HemisphereLight(0xc3e6ff, 0x647ba1, 1.27))
+    this.camera.position.set(-16, 8, -11)
+    this.camera.lookAt(0, 0, 0)
+    this.scene.add(this.camera)
+    this.camera.add(this.rocks)
+    const rock = new T.IcosahedronGeometry(1, 1),
+      mat = new T.MeshStandardMaterial({ color: 0x344256, roughness: 0.91, flatShading: true })
+    const attr = rock.attributes.position
+    for (let i = 0; i < attr.count; i++) {
+      const a = attr.getX(i),
+        b = attr.getY(i),
+        c = attr.getZ(i),
+        k = 0.86 + 0.19 * Math.sin(29 * a + 47 * b + c * 13)
+      attr.setXYZ(i, a * k, b * k, c * k)
+    }
+    let seed = 127
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let i = 0; i < 135; i++) {
+      const m = new T.Mesh(rock, mat),
+        x = (rnd() - 0.5) * 60
+      m.position.set(x, (rnd() - 0.5) * 10 + 9 - x * 0.39, -32 - rnd() * 21)
+      const size = 0.055 + 0.81 * Math.pow(rnd(), 6)
+      m.scale.set(size, 0.63 * size, 0.73 * size)
+      m.rotation.set(rnd() * 6, rnd() * 6, rnd() * 6)
+      this.rocks.add(m)
+    }
+  }
+  draw(renderer: T.WebGLRenderer, time: number) {
+    const w = innerWidth,
+      h = innerHeight,
+      a = w / h
+    this.camera.fov = (2 * Math.atan(Math.max(0.263, 0.475 / a)) * 180) / Math.PI
+    this.camera.setViewOffset(w, h, -w * (a < 1 ? 0.23 : 0.184), h * (a < 1 ? -0.22 : -0.017), w, h)
+    this.craft.rotation.set(
+      0.04 * Math.sin(time * 0.4),
+      0.15 + 0.09 * Math.sin(time * 0.23),
+      -0.16 + 0.045 * Math.cos(time * 0.41),
+    )
+    this.craft.position.y = 0.12 * Math.sin(time * 0.81)
+    this.rocks.position.x = Math.sin(time * 0.027) * 4
+    renderer.render(this.scene, this.camera)
+  }
 }

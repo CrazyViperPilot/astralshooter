@@ -5,13 +5,19 @@ import type { World } from '../core/world'
 import { launch, noTarget, spread } from './projectiles'
 import { fusion, weapons } from './weapons'
 
-function targets(s: State, world: World, direction: V, angle: number, range: number): { enemy: Enemy; priority: number }[] {
+function targets(
+  s: State,
+  world: World,
+  direction: V,
+  angle: number,
+  range: number,
+): { enemy: Enemy; priority: number }[] {
   const visible: { enemy: Enemy; priority: number }[] = []
   for (const enemy of s.enemies) {
     if (enemy.hp <= 0 || enemy.cloaked) continue
     const delta = enemy.p.clone().sub(s.player.p)
     const distance = delta.length()
-    if (distance > range || distance < .001) continue
+    if (distance > range || distance < 0.001) continue
     const alignment = direction.dot(delta.divideScalar(distance))
     if (alignment < angle || !world.clear(s.player.p, enemy.p, s.doors)) continue
     visible.push({ enemy, priority: alignment - distance / (range * 6) })
@@ -25,12 +31,13 @@ export function firePlayer(s: State, world: World, input: Input, dt: number): bo
   player.altCool = Math.max(0, player.altCool - dt)
   const direction = new Vector3(0, 0, -1).applyQuaternion(player.q)
   const rockets = player.secondary === 1 || player.secondary === 2
-  const availableTargets = rockets ? targets(s, world, direction, .81, 68) : []
+  const availableTargets = rockets ? targets(s, world, direction, 0.81, 68) : []
   const best = availableTargets[0]
-  const previous = availableTargets.find(candidate => player.lock === candidate.enemy.id)
-  const locked = (previous && best && previous.priority >= best.priority - .035 ? previous : best)?.enemy
+  const previous = availableTargets.find((candidate) => player.lock === candidate.enemy.id)
+  const locked = (previous && best && previous.priority >= best.priority - 0.035 ? previous : best)?.enemy
   const nextLock = locked?.id ?? noTarget
-  if (nextLock !== player.lock && locked) s.events.push({ type: 'lock', p: locked.p.clone(), id: player.secondary + 5 })
+  if (nextLock !== player.lock && locked)
+    s.events.push({ type: 'lock', p: locked.p.clone(), id: player.secondary + 5 })
   player.lock = nextLock
 
   const fired = (type: number, power: number, heading: V, target = noTarget) => {
@@ -40,7 +47,7 @@ export function firePlayer(s: State, world: World, input: Input, dt: number): bo
     s.events.push({ type: 'fire', p: player.p.clone().addScaledVector(direction, 1.14), id: type })
   }
   const bonus = player.damage > 0 ? 1.72 : 1
-  const primaryPower = bonus * (1 + Math.min(player.upgrade, 5) * .17)
+  const primaryPower = bonus * (1 + Math.min(player.upgrade, 5) * 0.17)
   let noise = false
   const primary = weapons[player.primary]
   if (player.primary === 4) {
@@ -60,9 +67,17 @@ export function firePlayer(s: State, world: World, input: Input, dt: number): bo
     }
   } else {
     player.charge = 0
-    if (primary && input.fire && player.cool === 0 && player.energy >= (primary.energy ?? 0) && player.ammo >= (primary.ammo ?? 0)) {
+    if (
+      primary &&
+      input.fire &&
+      player.cool === 0 &&
+      player.energy >= (primary.energy ?? 0) &&
+      player.ammo >= (primary.ammo ?? 0)
+    ) {
       const scatter = primary.spread ?? 0
-      const heading = scatter ? spread(direction, Math.sin(s.time * 222) * scatter, Math.cos(s.time * 167) * scatter) : direction
+      const heading = scatter
+        ? spread(direction, Math.sin(s.time * 222) * scatter, Math.cos(s.time * 167) * scatter)
+        : direction
       firePrimary(primary.energy ?? 0, primary.power, heading)
     }
   }
@@ -83,11 +98,15 @@ export function firePlayer(s: State, world: World, input: Input, dt: number): bo
     player.rockets[player.secondary]--
     player.altCool = secondary.cooldown
     for (let index = 0; index < count; index++) {
-      const angle = index * Math.PI * 2 / count
+      const angle = (index * Math.PI * 2) / count
       const scatter = secondary.spread ?? 0
-      const heading = scatter ? spread(direction, Math.cos(angle) * scatter, Math.sin(angle) * scatter) : direction
-      const target = type === 7 && availableTargets.length > 0
-        ? availableTargets[index % availableTargets.length].enemy.id : nextLock
+      const heading = scatter
+        ? spread(direction, Math.cos(angle) * scatter, Math.sin(angle) * scatter)
+        : direction
+      const target =
+        type === 7 && availableTargets.length > 0
+          ? availableTargets[index % availableTargets.length].enemy.id
+          : nextLock
       fired(type, secondary.power * bonus, heading, target)
     }
     report(type)

@@ -22,23 +22,34 @@ export function damagePlayer(s: State, power: number, at: V = s.player.p): void 
 function multiplier(enemy: Enemy, origin: V): number {
   const side = origin.clone().sub(enemy.p).normalize().dot(enemy.dir)
   if (isBoss(enemy.kind)) {
-    if (typeof enemy.phaseGuard === 'number' && enemy.phaseGuard > 0) return .52
+    if (typeof enemy.phaseGuard === 'number' && enemy.phaseGuard > 0) return 0.52
     if (enemy.mode === 'exposed') return 1.65
     switch (enemy.kind) {
-      case 'forge': return side < -.43 ? 1.52 : .78
-      case 'queen': return Math.abs(side) < .48 ? 1.36 : .9
-      case 'core': return side > .48 ? 1.27 : .74
+      case 'forge':
+        return side < -0.43 ? 1.52 : 0.78
+      case 'queen':
+        return Math.abs(side) < 0.48 ? 1.36 : 0.9
+      case 'core':
+        return side > 0.48 ? 1.27 : 0.74
     }
   }
   switch (enemy.kind) {
-    case 'heavy': return side < -.37 ? 1.44 : side > .56 ? .79 : 1
-    case 'scout': return side < -.53 ? 1.2 : 1
-    case 'gunner': return Math.abs(side) < .33 ? 1.18 : 1
-    case 'hunter': return side < -.42 ? 1.26 : 1
-    case 'repair': return side > .53 ? 1.24 : 1
-    case 'ghost': return enemy.cloaked ? 1.28 : 1
-    case 'miner': return side < -.24 ? 1.24 : 1
-    case 'sniper': return enemy.wind > 0 ? 1.34 : 1
+    case 'heavy':
+      return side < -0.37 ? 1.44 : side > 0.56 ? 0.79 : 1
+    case 'scout':
+      return side < -0.53 ? 1.2 : 1
+    case 'gunner':
+      return Math.abs(side) < 0.33 ? 1.18 : 1
+    case 'hunter':
+      return side < -0.42 ? 1.26 : 1
+    case 'repair':
+      return side > 0.53 ? 1.24 : 1
+    case 'ghost':
+      return enemy.cloaked ? 1.28 : 1
+    case 'miner':
+      return side < -0.24 ? 1.24 : 1
+    case 'sniper':
+      return enemy.wind > 0 ? 1.34 : 1
   }
   return 1
 }
@@ -46,10 +57,10 @@ function multiplier(enemy: Enemy, origin: V): number {
 function damageEnemy(s: State, enemy: Enemy, power: number, origin: V, stun = 0): void {
   if (enemy.hp <= 0 || power <= 0) return
   enemy.hp = Math.max(0, enemy.hp - power * multiplier(enemy, origin))
-  enemy.stun = Math.max(enemy.stun, stun * (isBoss(enemy.kind) ? .38 : 1))
+  enemy.stun = Math.max(enemy.stun, stun * (isBoss(enemy.kind) ? 0.38 : 1))
   enemy.cloaked = false
   enemy.cloakDelay = 1.2
-  if (enemy.memory < .15) {
+  if (enemy.memory < 0.15) {
     enemy.last.copy(origin)
     enemy.memory = 2.2
   }
@@ -64,7 +75,7 @@ function damageEnemy(s: State, enemy: Enemy, power: number, origin: V, stun = 0)
 }
 
 function blastFalloff(distance: number, radius: number): number {
-  return Math.max(.19, 1 - distance / radius)
+  return Math.max(0.19, 1 - distance / radius)
 }
 
 function damageProp(s: State, world: World, prop: Prop, power: number): void {
@@ -90,7 +101,7 @@ function damageProp(s: State, world: World, prop: Prop, power: number): void {
     }
     const pilotDistance = s.player.p.distanceTo(item.p)
     if (pilotDistance < radius && world.clear(item.p, s.player.p, s.doors)) {
-      damagePlayer(s, damage * .64 * blastFalloff(pilotDistance, radius), item.p)
+      damagePlayer(s, damage * 0.64 * blastFalloff(pilotDistance, radius), item.p)
     }
     for (const other of s.items) {
       if (!destructible(other)) continue
@@ -106,16 +117,34 @@ function destructible(prop: Prop): boolean {
   return !prop.used && prop.hp > 0 && (prop.type === 'barrel' || prop.type === 'factory')
 }
 
-export function launch(s: State, world: World, start: V, direction: V, type: number, power: number, hostile = false, target = noTarget, muzzle = 0): void {
+export function launch(
+  s: State,
+  world: World,
+  start: V,
+  direction: V,
+  type: number,
+  power: number,
+  hostile = false,
+  target = noTarget,
+  muzzle = 0,
+): void {
   const weapon = weapons[type]
   const p = start.clone().addScaledVector(direction, muzzle)
   if (muzzle > 0 && !world.clear(start, p, s.doors, weapon.radius)) p.copy(start)
-  s.shots.push({ p, v: direction.clone().multiplyScalar(weapon.speed * (hostile && type !== 9 ? .62 : 1)), type, hostile,
-    ttl: weapon.lifetime, power, target, age: 0 })
+  s.shots.push({
+    p,
+    v: direction.clone().multiplyScalar(weapon.speed * (hostile && type !== 9 ? 0.62 : 1)),
+    type,
+    hostile,
+    ttl: weapon.lifetime,
+    power,
+    target,
+    age: 0,
+  })
 }
 
 export function spread(direction: V, horizontal: number, vertical: number): V {
-  const up = Math.abs(direction.y) > .95 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)
+  const up = Math.abs(direction.y) > 0.95 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0)
   const right = direction.clone().cross(up).normalize()
   up.crossVectors(right, direction).normalize()
   return direction.clone().addScaledVector(right, horizontal).addScaledVector(up, vertical).normalize()
@@ -142,7 +171,7 @@ function steer(s: State, world: World, shot: Shot, dt: number): void {
   if (shot.target === pilotTarget) {
     if (s.player.cloak <= 0) location = s.player.p
   } else {
-    const enemy = s.enemies.find(enemy => enemy.id === shot.target && enemy.hp > 0 && !enemy.cloaked)
+    const enemy = s.enemies.find((enemy) => enemy.id === shot.target && enemy.hp > 0 && !enemy.cloaked)
     location = enemy?.p
   }
   if (!location || !world.clear(shot.p, location, s.doors)) return
@@ -157,7 +186,8 @@ function steer(s: State, world: World, shot: Shot, dt: number): void {
     return
   }
   const axis = heading.clone().cross(aim)
-  if (axis.lengthSq() < 1e-8) axis.crossVectors(heading, Math.abs(heading.y) < .95 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0))
+  if (axis.lengthSq() < 1e-8)
+    axis.crossVectors(heading, Math.abs(heading.y) < 0.95 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0))
   shot.v.applyAxisAngle(axis.normalize(), turn)
 }
 
@@ -177,13 +207,27 @@ function arc(s: State, world: World, shot: Shot, first: Enemy): void {
     }
     if (!next) return
     s.events.push({ type: 'arc', p: previous.p.clone(), end: next.p.clone(), id: shot.type })
-    damageEnemy(s, next, shot.power * ion.falloff ** jump, previous.p, (weapons[shot.type].stun ?? 0) * ion.falloff ** jump)
+    damageEnemy(
+      s,
+      next,
+      shot.power * ion.falloff ** jump,
+      previous.p,
+      (weapons[shot.type].stun ?? 0) * ion.falloff ** jump,
+    )
     previous = next
     used.add(next.id)
   }
 }
 
-function detonate(s: State, world: World, shot: Shot, previous: V, enemy?: Enemy, prop?: Prop, pilot = false): void {
+function detonate(
+  s: State,
+  world: World,
+  shot: Shot,
+  previous: V,
+  enemy?: Enemy,
+  prop?: Prop,
+  pilot = false,
+): void {
   const weapon = weapons[shot.type]
   s.events.push({ type: weapon.blast ? 'explosion' : 'impact', p: shot.p.clone(), id: shot.type })
   if (pilot) damagePlayer(s, shot.power, shot.p)
@@ -199,14 +243,14 @@ function detonate(s: State, world: World, shot: Shot, previous: V, enemy?: Enemy
       if (other === enemy || other.hp <= 0) continue
       const distance = shot.p.distanceTo(other.p)
       if (distance < radius && world.clear(shot.p, other.p, s.doors)) {
-        damageEnemy(s, other, shot.power * .88 * blastFalloff(distance, radius), shot.p)
+        damageEnemy(s, other, shot.power * 0.88 * blastFalloff(distance, radius), shot.p)
       }
     }
   }
   if (!pilot && (shot.hostile || shot.type === 8)) {
     const distance = shot.p.distanceTo(s.player.p)
     if (distance < radius && world.clear(shot.p, s.player.p, s.doors)) {
-      damagePlayer(s, shot.power * (shot.hostile ? .84 : .63) * blastFalloff(distance, radius), shot.p)
+      damagePlayer(s, shot.power * (shot.hostile ? 0.84 : 0.63) * blastFalloff(distance, radius), shot.p)
     }
   }
   for (const other of s.items) {
@@ -229,12 +273,17 @@ function advance(s: State, world: World, shot: Shot, dt: number): boolean {
   const armTime = weapon.armTime
   if (armTime !== undefined) {
     shot.v.multiplyScalar(Math.exp(-4.3 * stepTime))
-    if (shot.v.lengthSq() < .015) shot.v.set(0, 0, 0)
+    if (shot.v.lengthSq() < 0.015) shot.v.set(0, 0, 0)
     if (shot.age >= armTime) {
-      const radius = (weapon.blast ?? 0) * .68
+      const radius = (weapon.blast ?? 0) * 0.68
       const detected = shot.hostile
         ? shot.p.distanceToSquared(s.player.p) < radius ** 2 && world.clear(shot.p, s.player.p, s.doors)
-        : s.enemies.some(enemy => enemy.hp > 0 && shot.p.distanceToSquared(enemy.p) < radius ** 2 && world.clear(shot.p, enemy.p, s.doors))
+        : s.enemies.some(
+            (enemy) =>
+              enemy.hp > 0 &&
+              shot.p.distanceToSquared(enemy.p) < radius ** 2 &&
+              world.clear(shot.p, enemy.p, s.doors),
+          )
       if (detected) {
         detonate(s, world, shot, shot.p)
         return false
@@ -252,7 +301,10 @@ function advance(s: State, world: World, shot: Shot, dt: number): boolean {
     let high = 1
     for (let i = 0; i < 9; i++) {
       const midpoint = (low + high) / 2
-      if (world.clear(origin, destination.copy(origin).addScaledVector(step, midpoint), s.doors, weapon.radius)) low = midpoint
+      if (
+        world.clear(origin, destination.copy(origin).addScaledVector(step, midpoint), s.doors, weapon.radius)
+      )
+        low = midpoint
       else high = midpoint
     }
     wall = low
@@ -268,7 +320,7 @@ function advance(s: State, world: World, shot: Shot, dt: number): boolean {
   let prop: Prop | undefined
   let pilot = false
   if (shot.hostile) {
-    const time = sphereHit(origin, step, s.player.p, .85 + weapon.radius)
+    const time = sphereHit(origin, step, s.player.p, 0.85 + weapon.radius)
     if (time < earliest) {
       earliest = time
       pilot = true
@@ -285,7 +337,7 @@ function advance(s: State, world: World, shot: Shot, dt: number): boolean {
   }
   for (const item of s.items) {
     if (!destructible(item)) continue
-    const radius = (item.type === 'factory' ? 1.65 : .94) + weapon.radius
+    const radius = (item.type === 'factory' ? 1.65 : 0.94) + weapon.radius
     const time = sphereHit(origin, step, item.p, radius)
     if (time >= earliest) continue
     earliest = time

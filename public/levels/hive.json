@@ -76,6 +76,7 @@
     {"type":"energy","at":[17,4,-149]},
     {"type":"rockets","at":[-17,-4,-167]},
     {"type":"ammo","at":[17,2,-167]},
+    {"type":"rescue","at":[-59,42,-101],"text":"Der Konstrukteur berichtet von Stimmen aus der Drohnenwiege. Sie lesen die Namen der Besatzung vor, immer in derselben Reihenfolge."},
     {"type":"exit","at":[0,0,-260]}
   ],
   "enemies": [

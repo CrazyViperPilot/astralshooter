@@ -26,9 +26,12 @@ const portalHalfWidth = 4
 const approachRadius = 1.1
 
 const pointIn = (p: V, b: Bounds, r = -epsilon) =>
-  p.x >= b.min.x+r && p.x <= b.max.x-r &&
-  p.y >= b.min.y+r && p.y <= b.max.y-r &&
-  p.z >= b.min.z+r && p.z <= b.max.z-r
+  p.x >= b.min.x + r &&
+  p.x <= b.max.x - r &&
+  p.y >= b.min.y + r &&
+  p.y <= b.max.y - r &&
+  p.z >= b.min.z + r &&
+  p.z <= b.max.z - r
 
 function overlapsFace(face: Face, b: Bounds): boolean {
   const { axis, inward } = face
@@ -44,7 +47,7 @@ function exposedFaces(boxes: Bounds[]): Face[] {
   const faces: Face[] = []
   for (const box of boxes) {
     for (const axis of axes) {
-      const [u, v] = axes.filter(other => other !== axis)
+      const [u, v] = axes.filter((other) => other !== axis)
       for (const inward of [1, -1]) {
         const min = box.min.clone()
         const max = box.max.clone()
@@ -169,7 +172,7 @@ export class World {
   private readonly connections: Portal[][]
 
   constructor(readonly level: Level) {
-    this.rooms = level.rooms.map(room => {
+    this.rooms = level.rooms.map((room) => {
       const center = new Vector3(...room.at)
       const half = new Vector3(...room.size).multiplyScalar(0.5)
       return { min: center.clone().sub(half), max: center.clone().add(half) }
@@ -218,15 +221,17 @@ export class World {
   }
 
   room(p: V): Room | undefined {
-    return this.level.rooms[this.rooms.findIndex(bounds => pointIn(p, bounds))]
+    return this.level.rooms[this.rooms.findIndex((bounds) => pointIn(p, bounds))]
   }
 
   private region(p: V): number {
-    const room = this.rooms.findIndex(bounds => pointIn(p, bounds))
+    const room = this.rooms.findIndex((bounds) => pointIn(p, bounds))
     if (room >= 0) return room
-    const portal = this.portals.find(portal => portal.tunnel && pointIn(p, portal.tunnel))
+    const portal = this.portals.find((portal) => portal.tunnel && pointIn(p, portal.tunnel))
     if (!portal) return -1
-    return p.distanceToSquared(portal.fromSide) <= p.distanceToSquared(portal.toSide) ? portal.from : portal.to
+    return p.distanceToSquared(portal.fromSide) <= p.distanceToSquared(portal.toSide)
+      ? portal.from
+      : portal.to
   }
 
   private doorFace(portal: Portal, doors: Door[]): Face | undefined {
@@ -244,12 +249,23 @@ export class World {
 
   private sweep(start: V, delta: V, radius: number, doors: Door[]): Contact | undefined {
     let hit: Contact | undefined
-    const padding=radius+epsilon
-    const x0=start.x+Math.min(0,delta.x)-padding, x1=start.x+Math.max(0,delta.x)+padding
-    const y0=start.y+Math.min(0,delta.y)-padding, y1=start.y+Math.max(0,delta.y)+padding
-    const z0=start.z+Math.min(0,delta.z)-padding, z1=start.z+Math.max(0,delta.z)+padding
+    const padding = radius + epsilon
+    const x0 = start.x + Math.min(0, delta.x) - padding,
+      x1 = start.x + Math.max(0, delta.x) + padding
+    const y0 = start.y + Math.min(0, delta.y) - padding,
+      y1 = start.y + Math.max(0, delta.y) + padding
+    const z0 = start.z + Math.min(0, delta.z) - padding,
+      z1 = start.z + Math.max(0, delta.z) + padding
     for (const face of this.walls) {
-      if(face.min.z>z1||face.max.z<z0||face.min.x>x1||face.max.x<x0||face.min.y>y1||face.max.y<y0)continue
+      if (
+        face.min.z > z1 ||
+        face.max.z < z0 ||
+        face.min.x > x1 ||
+        face.max.x < x0 ||
+        face.min.y > y1 ||
+        face.max.y < y0
+      )
+        continue
       const next = sweepFace(start, delta, radius, face, hit?.time ?? 1)
       if (next && (!hit || next.time < hit.time)) hit = next
     }
@@ -263,13 +279,13 @@ export class World {
   }
 
   move(p: V, v: V, radius: number, dt: number, doors: Door[]): void {
-    if (dt <= 0 || !this.boxes.some(bounds => pointIn(p, bounds))) return
+    if (dt <= 0 || !this.boxes.some((bounds) => pointIn(p, bounds))) return
     let remaining = dt
     for (let attempt = 0; attempt < 8 && remaining > epsilon && v.lengthSq() > epsilon; attempt++) {
       const delta = v.clone().multiplyScalar(remaining)
       // Each room is convex. A swept ball wholly inside one cannot touch a portal.
-      const end=p.clone().add(delta)
-      if(this.rooms.some(box=>pointIn(p,box,radius+skin)&&pointIn(end,box,radius+skin))){
+      const end = p.clone().add(delta)
+      if (this.rooms.some((box) => pointIn(p, box, radius + skin) && pointIn(end, box, radius + skin))) {
         p.copy(end)
         return
       }
@@ -285,13 +301,15 @@ export class World {
   }
 
   clear(a: V, b: V, doors: Door[], radius = 0): boolean {
-    if(this.rooms.some(box=>pointIn(a,box,radius+skin)&&pointIn(b,box,radius+skin)))return true
-    if (!this.boxes.some(bounds => pointIn(a, bounds)) || !this.boxes.some(bounds => pointIn(b, bounds))) return false
+    if (this.rooms.some((box) => pointIn(a, box, radius + skin) && pointIn(b, box, radius + skin)))
+      return true
+    if (!this.boxes.some((bounds) => pointIn(a, bounds)) || !this.boxes.some((bounds) => pointIn(b, bounds)))
+      return false
     if (radius > epsilon) {
       const nearest = new Vector3()
       const overlaps = (p: V, face: Face) =>
         nearest.copy(p).clamp(face.min, face.max).distanceToSquared(p) < radius * radius - epsilon
-      if (this.walls.some(face => overlaps(a, face) || overlaps(b, face))) return false
+      if (this.walls.some((face) => overlaps(a, face) || overlaps(b, face))) return false
       for (const portal of this.portals) {
         const face = this.doorFace(portal, doors)
         if (face && (overlaps(a, face) || overlaps(b, face))) return false
@@ -302,7 +320,9 @@ export class World {
 
   private permits(portal: Portal, doors: Door[]): boolean {
     const door = doors[portal.index]
-    return !portal.link.door || portal.link.door === 'auto' || !!door?.unlocked || (door?.open ?? 0) >= 1 - epsilon
+    return (
+      !portal.link.door || portal.link.door === 'auto' || !!door?.unlocked || (door?.open ?? 0) >= 1 - epsilon
+    )
   }
 
   reachable(a: V, doors: Door[]): (b: V) => boolean {
@@ -320,7 +340,7 @@ export class World {
         }
       }
     }
-    return b => visited.has(this.region(b))
+    return (b) => visited.has(this.region(b))
   }
 
   route(a: V, b: V, doors: Door[]): V {
@@ -330,7 +350,7 @@ export class World {
     if (start < 0 || end < 0) return a.clone()
     if (start === end) {
       // Enter the room squarely when the target is off-axis from this tunnel.
-      const tunnel = this.portals.find(portal => portal.tunnel && pointIn(a, portal.tunnel))
+      const tunnel = this.portals.find((portal) => portal.tunnel && pointIn(a, portal.tunnel))
       if (tunnel) return (tunnel.from === start ? tunnel.fromSide : tunnel.toSide).clone()
       return b.clone()
     }
@@ -352,7 +372,9 @@ export class World {
       for (const portal of this.connections[current]) {
         const next = portal.from === current ? portal.to : portal.from
         if (!remaining.has(next) || !this.permits(portal, doors)) continue
-        const distance = best + portal.fromSide.distanceTo(portal.toSide) +
+        const distance =
+          best +
+          portal.fromSide.distanceTo(portal.toSide) +
           (current === start ? a.distanceTo(portal.center) : 1)
         if (distance >= distances[next]) continue
         distances[next] = distance
@@ -364,12 +386,15 @@ export class World {
     const near = portal.from === start ? portal.fromSide : portal.toSide
     const far = portal.from === start ? portal.toSide : portal.fromSide
     for (const waypoint of [far, portal.center]) {
-      if (a.distanceToSquared(waypoint) > 0.25 && this.clear(a, waypoint, doors, approachRadius)) return waypoint.clone()
+      if (a.distanceToSquared(waypoint) > 0.25 && this.clear(a, waypoint, doors, approachRadius))
+        return waypoint.clone()
     }
     // Keep an aligned pilot moving toward the door even when its panel blocks
     // sight, instead of steering back toward the approach point behind them.
     const axis = portal.axis
-    const aligned = axes.every(key => key === axis || Math.abs(a[key] - portal.center[key]) <= portalHalfWidth - approachRadius)
+    const aligned = axes.every(
+      (key) => key === axis || Math.abs(a[key] - portal.center[key]) <= portalHalfWidth - approachRadius,
+    )
     const advanced = (a[axis] - near[axis]) * Math.sign(far[axis] - near[axis]) >= -0.5
     if (aligned && advanced) return portal.center.clone()
     return near.clone()

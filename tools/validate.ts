@@ -8,16 +8,23 @@ const readJson = async (name: string): Promise<unknown> =>
 
 async function run(): Promise<void> {
   const registry = await readJson('registry.json')
-  if (!validateRegistry(registry)) throw new Error('Die Level-Registry ist leer oder enthält ungültige oder doppelte IDs.')
+  if (!validateRegistry(registry))
+    throw new Error('Die Level-Registry ist leer oder enthält ungültige oder doppelte IDs.')
   const byId = new Map<string, Level>()
   const errors: string[] = []
   for (const id of registry) {
     try {
       const entry = await readJson(`${id}.json`)
       const issues = validate(entry)
-      if (issues.length) { errors.push(...issues.map(issue => `${id}: ${issue}`)); continue }
+      if (issues.length) {
+        errors.push(...issues.map((issue) => `${id}: ${issue}`))
+        continue
+      }
       const level = entry as Level
-      if (level.id !== id) { errors.push(`${id}: Dateiname und Level-ID stimmen nicht überein.`); continue }
+      if (level.id !== id) {
+        errors.push(`${id}: Dateiname und Level-ID stimmen nicht überein.`)
+        continue
+      }
       byId.set(id, level)
       console.log(`✓ ${level.name} · ${level.rooms.length} Räume · ${level.enemies.length} Gegner`)
     } catch (error) {
@@ -26,16 +33,24 @@ async function run(): Promise<void> {
   }
   const files = await readdir(directory)
   for (const file of files) {
-    if (file.endsWith('.json') && !['registry.json', 'level.schema.json'].includes(file) && !registry.includes(file.slice(0, -5))) {
+    if (
+      file.endsWith('.json') &&
+      !['registry.json', 'level.schema.json'].includes(file) &&
+      !registry.includes(file.slice(0, -5))
+    ) {
       errors.push(`${file}: Die Leveldatei fehlt in der Registry.`)
     }
   }
   for (const level of byId.values()) {
-    if (level.next !== null && !byId.has(level.next)) errors.push(`${level.id}: Nachfolger „${level.next}“ fehlt in der Registry oder ist ungültig.`)
+    if (level.next !== null && !byId.has(level.next))
+      errors.push(`${level.id}: Nachfolger „${level.next}“ fehlt in der Registry oder ist ungültig.`)
     const chain = new Set([level.id])
     let next = level.next
     while (next !== null && byId.has(next)) {
-      if (chain.has(next)) { errors.push(`${level.id}: Zyklus in den Levelübergängen.`); break }
+      if (chain.has(next)) {
+        errors.push(`${level.id}: Zyklus in den Levelübergängen.`)
+        break
+      }
       chain.add(next)
       next = byId.get(next)!.next
     }

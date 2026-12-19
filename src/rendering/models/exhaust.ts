@@ -1,6 +1,4 @@
-import {
-  AdditiveBlending, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial,
-} from 'three'
+import { AdditiveBlending, DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial } from 'three'
 
 const vertex = `
   varying vec2 vUv;
@@ -46,25 +44,37 @@ const halo = `
 
 export function exhaustPlumes(parent: Group) {
   const trails = new ShaderMaterial({
-    uniforms: { time: { value: 0 } }, vertexShader: vertex, fragmentShader: exhaust,
-    transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending,
+    uniforms: { time: { value: 0 } },
+    vertexShader: vertex,
+    fragmentShader: exhaust,
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    blending: AdditiveBlending,
   })
   const light = new ShaderMaterial({
-    uniforms: trails.uniforms, vertexShader: vertex, fragmentShader: halo,
-    transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending,
+    uniforms: trails.uniforms,
+    vertexShader: vertex,
+    fragmentShader: halo,
+    transparent: true,
+    depthWrite: false,
+    side: DoubleSide,
+    blending: AdditiveBlending,
   })
-  const plume = new PlaneGeometry(1.38,4.35).translate(0,2.175,0).rotateX(Math.PI / 2)
-  const disc = new PlaneGeometry(2.07,2.07)
-  for (const x of [-2.4,2.4]) {
+  const plume = new PlaneGeometry(1.38, 4.35).translate(0, 2.175, 0).rotateX(Math.PI / 2)
+  const disc = new PlaneGeometry(2.07, 2.07)
+  for (const x of [-2.4, 2.4]) {
     const glow = new Mesh(disc, light)
-    glow.position.set(x,-.265,4.38)
+    glow.position.set(x, -0.265, 4.38)
     glow.renderOrder = 8
-    glow.onBeforeRender = () => { light.uniforms.time.value = performance.now() * .001 }
+    glow.onBeforeRender = () => {
+      light.uniforms.time.value = performance.now() * 0.001
+    }
     parent.add(glow)
-    for (let i=0;i<3;i++) {
-      const streak = new Mesh(plume,trails)
-      streak.rotation.z = i * Math.PI / 3
-      streak.position.set(x,-.265,4.365)
+    for (let i = 0; i < 3; i++) {
+      const streak = new Mesh(plume, trails)
+      streak.rotation.z = (i * Math.PI) / 3
+      streak.position.set(x, -0.265, 4.365)
       streak.renderOrder = 8
       parent.add(streak)
     }

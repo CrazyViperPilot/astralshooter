@@ -71,6 +71,7 @@
     {"type":"repair","at":[-16,4,-149]},
     {"type":"rockets","at":[16,5,-149]},
     {"type":"energy","at":[-16,4,-169]},
+    {"type":"rescue","at":[49,41,-89],"text":"Die Werkstofftechniker sind geborgen. Beim Erhitzen begann das Gitter, die Steuersignale der Anlage nachzuahmen."},
     {"type":"exit","at":[0,0,-255]}
   ],
   "enemies": [

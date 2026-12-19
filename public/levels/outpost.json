@@ -59,6 +59,7 @@
     {"type":"repair","at":[4,-39,-75]},
     {"type":"invincible","at":[5,-36,-39]},
     {"type":"terminal","at":[0,1,-128],"text":"Startgenehmigung erteilt. Die Startkontrolle ist offen.","objective":"Startgenehmigung abrufen"},
+    {"type":"rescue","at":[-49,37,-83],"text":"Die Funkerin lebt. Sie hat das erste Störsignal aufgezeichnet. Es kam aus dem Förderwerk, zwölf Sekunden vor dem Stromausfall.","objective":"Funkerin in der Signalbucht retten"},
     {"type":"exit","at":[0,0,-196],"text":"Kurs auf die Förderanlage"}
   ],
   "enemies": [

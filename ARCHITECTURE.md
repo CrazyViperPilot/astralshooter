@@ -1,11 +1,46 @@
-Gemeinsamer Zustand in src/core/types.ts, Simulation mit festen Zeitschritten, getrennte Darstellung und Eingabe.
+# Entwicklung und Architektur
 
-Verträge (benannte Exporte). Alle gemeinsamen Typen in src/core/types.ts.
-- core/world.ts A exports class World constructed with level:Level, containing methods move(p:V,v:V,radius:number,dt:number,doors:Door[]):void mutates both, clear(a:V,b:V,doors:Door[],radius?:number):boolean, route(a:V,b:V,doors:Door[]):V returns next waypoint, room(p:V):Room|undefined. Auto doors open near player AND enemies. 
-- core/game.ts A exports createState(level:Level,difficulty:number):State, tick(s:State,world:World,input:Input,options:Settings,dt:number):void, objectives(s:State):string[] pending labels, target(s:State):V nearest relevant item, key, boss or exit. A calls C from tick. Input z=1 forward, x=1 right, y=1 up, yaw pitch right/up POSITIVE radians per tick, roll=1 Q. Time in seconds. dt=1/90. Difficulty 0..3. Accel 10..80 default 42, inertia 0..1 default .35. Radius player .85. Resources 0..100. upgrade starts 0. 
-- core/combat.ts C exports spawn(kind:Kind,p:V,id:number,objective?:string):Enemy and combat(s:State,world:World,input:Input,dt:number):void. C handles attacks both sides, AI, props barrel/factory destruction, player damage, shots. A handles factories spawning, everything else incl timers invincible/cloak/damage, checks hull after combat. Weapons indices primary 0..4, secondary 0..4. Shots 0..9 in brief order. Player lock = enemy id or -1. Timers seconds remaining. Charge normalized 0..1. No extra Vector3 or Quaternion in state beyond declared fields (save). 
-- levels/index.ts D exports async loadLevel(id:string):Promise<Level>, async registry():Promise<string[]> ordered level IDs, validate(data:unknown):string[] German errors. Editor test puts level JSON in sessionStorage.astralTest then opens ./index.html?test=1. Editor entry editor.html. 
-- rendering/station.ts B exports class Station(scene:Scene,level:Level,options:Settings), methods update(s:State,dt:number):void, dispose():void. Builds world incl lights, doors, props, pickups and atmosphere. 
-- rendering/models.ts E exports class Models(scene:Scene,camera:PerspectiveCamera,options:Settings), methods update(s:State,dt:number):void, dispose():void, particleCount:number. Enemies, cockpit (camera is child of scene), projectiles, FX. export ship():Group for menu (nose -Z, up Y, length ~10). 
-- audio/sound.ts F exports class Sound() with start():void (user activation), menu():void (UI chirp), update(s:State,world:World,dt:number):void, configure(options:Settings):void, pause():void (update resumes). ui/map.ts F exports class StarMap(container:HTMLElement,s:State) with draw():void, dispose():void.
-- Main owns renderer, input, menus, saves, debug, HUD, postprocessing. Main calls tick then reads events in sound, Models and UI then clears s.events.length after render, never clear in tick. FX names fire, enemyFire, impact, explosion, death (enemy, id index into kinds), lock, charge, arc (end), hit (enemy), hurt (player), shieldBreak, door, terminal, pickup, boost, checkpoint, won, dead, message (text), alarm. FX.id weapon index for shots. Settings quality 0..4 (4 custom), resolution .5..1.5, particles 0..1, volumes 0..1. Three.js 0.187. Main camera near .04 far 450. No globals. Tools use npm scripts. Zero runtime CDN.
+Das Projekt baut aus streng typisiertem TypeScript zwei statische Vite-Einstiege. `index.html` lädt das Spiel über `src/main.ts`, `editor.html` den Editor über `src/editor/main.ts`. Gemeinsame Datenverträge stehen in [types.ts](src/core/types.ts). Ein Backend ist nicht erforderlich.
+
+## Ablauf eines Frames
+
+1. `main.ts` verwaltet Menü, aktuelle Mission, Eingabefokus und die Schleife mit `requestAnimationFrame`. Die Zeitdifferenz fließt mit maximal 125 ms pro Bild in einen Akkumulator. Bei extrem niedrigen Bildraten verlangsamt sich die Simulation.
+2. `Controls.sample` verdichtet Tasten, Maus und Controller zu `Input`. In Schritten von 1/90 s schreibt `tick` den veränderlichen `State` fort. Die Leveldefinition bleibt von Laufzeitdaten getrennt.
+3. Das Schiff fliegt lokal nach −Z. X zeigt nach rechts, Y nach oben. Positive Eingaben für Gieren und Nicken blicken nach rechts und oben. Inkrementelle Quaternionen erhalten die freie Orientierung, exponentielle Dämpfung steuert das Ausgleiten. Ein Boost erlaubt kurzzeitig bis zu 36 m/s.
+4. `World` baut aus Raum- und Korridorquadern offene Wandflächen, Türflächen und den Navigationsgraphen. `move` verfolgt die Flugbahn einer Kugel mit Radius 0,85 für den Spieler und lässt sie an Flächen abgleiten. `clear` prüft freie Strecken. `route` liefert einen Zwischenpunkt durch erreichbare Portale. Auch geschlossene automatische Türen können angeflogen werden. Räume bleiben achsenparallel. Dekoration besitzt keine allgemeine Mesh-Kollision.
+5. [game.ts](src/core/game.ts) übernimmt Bedienung, Timer, Fabriken, Hitze, Rettungen und Abschluss. `objectives` sammelt offene Pflichtziele und `target` wählt ein erreichbares Ziel, einen benötigten Schlüssel oder einen Ausgang. `advance` überträgt ausgewählte Ressourcen in die Folgemission.
+6. [combat](src/combat) enthält Feuerlogik, Zielerfassung, Projektile und KI. Die Waffenliste in `weapons.ts` verwendet IDs 0–4 für Primär- und 5–9 für Sekundärgeschosse. Die Reihenfolge ist auch für Sound und Grafik relevant. `ai.ts` entscheidet anhand von Sicht, Geräuschen, Erinnerung und Türzuständen. Die Bosse `forge`, `queen` und `core` wechseln bei Schaden ihre Angriffsmuster.
+7. Alle Simulationsschritte eines Bildes sammeln Ereignisse in `State.events`. Audio, Darstellung und UI konsumieren sie einmal. Erst danach löscht die Hauptschleife die Liste. Pausen und die Karte unterbrechen die Simulation.
+
+## Darstellung und Ressourcen
+
+- `rendering/orbit.ts` zeichnet die Menüszene. `rendering/view.ts` verwaltet Kamera, Scheinwerfer, Schatten, ACES, optionales Bloom und FXAA. Ohne beide Nachbearbeitungseffekte wird direkt in den Canvas gerendert.
+- `rendering/station.ts` wählt sichtbare Bereiche und Lichtquellen. Unter `station/` liegen modulare Hüllen, Materialien, Beschilderung, Türen, Objekte und thematische Maschinen. Ein reproduzierbarer Generator erzeugt Oberflächen im Browser.
+- `rendering/models.ts` aktualisiert Schiff, Cockpit, Gegner, Feuer und Partikel. Instanzen mit leerem Bestand und Gegner außerhalb sichtbarer Stationsbereiche werden ausgeblendet. `dispose` gibt Szenenressourcen beim Wechsel von Mission oder Grafikoptionen frei.
+- `ui/hud.ts` berechnet die Route in Intervallen und projiziert sie in jedem Bild. `ui/map.ts` erzeugt bei Bedarf eine eigene drehbare Kartenansicht. [Audio und Automap](docs/AUDIO.md) beschreibt die Verbindung mit dem Flugzustand.
+
+## Speichern und Erweiterungen
+
+`core/storage.ts` kodiert Spielstände als Version 1 mit Zeitstempel, Level-ID und einfacher Prüfsumme. Vektoren und Quaternionen werden zu Zahlenfeldern. Beim Einlesen werden Version, passende Mission und Zustandsfelder geprüft und die mathematischen Objekte wiederhergestellt. Die Prüfsumme dient zur Erkennung von Datenfehlern. Sie authentifiziert keine fremden Dateien. Bei Formatänderungen Version erhöhen und eine Migration vor `restore` vorsehen. Speicherpräfix im Browser ist `astral.1.`.
+
+Die Kampagne wird über `public/levels/registry.json` geladen. [Level erstellen](docs/LEVELS.md) erläutert den gemeinsamen Loader und die Registrierung. Testflüge aus dem Editor übertragen eine validierte Karte über `sessionStorage.astralTest` an `?test=1`. Die Kampagnenspeicher bleiben davon getrennt.
+
+## Werkzeuge für Entwicklung und QA
+
+`npm run dev` starten und an die ausgegebene Adresse `/?debug=1&level=outpost` anhängen. Weitere IDs sind `mine`, `smelter`, `cryo`, `hive` und `singularity`. Die Debug-Schalter benötigen den Vite-Entwicklungsmodus. Ein Debugflug schreibt keinen Kampagnenspielstand.
+
+| Taste | Funktion |
+| --- | --- |
+| G | Unverwundbarkeit umschalten |
+| V | Freiflug durch Wände |
+| N | Raumgrenzen und Navigationsverbindungen anzeigen |
+| I | KI-Zustände und Leistungsdaten einblenden |
+| B und J | Gegnertyp durchschalten und vor dem Schiff erzeugen |
+| U | Energie und Munition auffüllen |
+| 1–5 und R | Primär- und Sekundärwaffen für Tests wählen |
+
+[Prüfbefehle](README.md#entwickeln) und [Testergebnisse](TEST_RESULTS.md) beschreiben die Reproduktion. Der Pilot in `tools/pilot.ts` steuert die reguläre Simulation mit Ziel- und Routenkenntnis. `PILOT_LEVELS=mine` begrenzt den Test unter einer POSIX-Shell auf eine Mission. `CAPTURE_DIR` ändert das Zielverzeichnis von `npm run screenshots`.
+
+## Paketierung
+
+Nach `npm run build` die Quellen und `dist` auf Vollständigkeit prüfen. Die gebauten Dateien werden hier bewusst mit versioniert. Die beiden ZIP-Dateien liegen unter `downloads/`. Nach Änderungen `git add -f -A dist` ausführen, alle beabsichtigten Quellen und Dokumente mit dem Build committen und anschließend `python3 tools/package.py` aufrufen. Das Werkzeug archiviert den **committeten** Stand und verifiziert jede Datei. Die neu erzeugten ZIPs bei Bedarf separat mit `git add -f downloads/*.zip` versionieren.

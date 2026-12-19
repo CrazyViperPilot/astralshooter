@@ -1,18 +1,27 @@
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, Group, Material, Matrix4, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Vector3,
+  BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
+  CylinderGeometry,
+  Group,
+  Material,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  Vector3,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 type Point = [number, number, number]
 export type Section = [z: number, width: number, top: number, bottom: number]
 
-export function metal(color: number, metalness = .57, roughness = .49) {
+export function metal(color: number, metalness = 0.57, roughness = 0.49) {
   return new MeshStandardMaterial({ color, metalness, roughness, flatShading: true })
 }
 
 export function glow(color: number, intensity = 2.8) {
-  return new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity, roughness: .63 })
+  return new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity, roughness: 0.63 })
 }
 
 export function luminous(color: number) {
@@ -26,11 +35,31 @@ export function mesh(parent: Group, geometry: BufferGeometry, material: Material
   return part
 }
 
-export function box(parent: Group, material: Material, x: number, y: number, z: number, w: number, h: number, d: number) {
+export function box(
+  parent: Group,
+  material: Material,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+) {
   return mesh(parent, new BoxGeometry(w, h, d), material, x, y, z)
 }
 
-export function tube(parent: Group, material: Material, x: number, y: number, z: number, front: number, rear: number, length: number, sides = 8, open = false) {
+export function tube(
+  parent: Group,
+  material: Material,
+  x: number,
+  y: number,
+  z: number,
+  front: number,
+  rear: number,
+  length: number,
+  sides = 8,
+  open = false,
+) {
   const part = mesh(parent, new CylinderGeometry(front, rear, length, sides, 1, open), material, x, y, z)
   part.rotation.x = -Math.PI / 2
   return part
@@ -38,8 +67,14 @@ export function tube(parent: Group, material: Material, x: number, y: number, z:
 
 export function rod(parent: Group, material: Material, a: Point, b: Point, radius: number, sides = 6) {
   const direction = new Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2])
-  const part = mesh(parent, new CylinderGeometry(radius, radius, direction.length(), sides), material,
-    (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+  const part = mesh(
+    parent,
+    new CylinderGeometry(radius, radius, direction.length(), sides),
+    material,
+    (a[0] + b[0]) / 2,
+    (a[1] + b[1]) / 2,
+    (a[2] + b[2]) / 2,
+  )
   part.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize())
   return part
 }
@@ -52,7 +87,7 @@ function geometry(points: Point[]) {
 }
 
 // Plates are specified in counter-clockwise order as seen from above.
-export function plate(parent: Group, material: Material, contour: Point[], thickness = .1, edge?: Material) {
+export function plate(parent: Group, material: Material, contour: Point[], thickness = 0.1, edge?: Material) {
   const top: Point[] = []
   const walls: Point[] = []
   const floor = contour.map(([x, y, z]): Point => [x, y - thickness, z])
@@ -68,14 +103,18 @@ export function plate(parent: Group, material: Material, contour: Point[], thick
   mesh(parent, geometry(walls), edge ?? material)
 }
 
-export function loft(parent: Group, material: Material, sections: Section[], shoulder = .72) {
+export function loft(parent: Group, material: Material, sections: Section[], shoulder = 0.72) {
   const rings = sections.map(([z, width, top, bottom]): Point[] => {
     const height = top - bottom
     return [
-      [-width * shoulder, top, z], [width * shoulder, top, z],
-      [width, top - height * .32, z], [width * .94, bottom + height * .22, z],
-      [width * .62, bottom, z], [-width * .62, bottom, z],
-      [-width * .94, bottom + height * .22, z], [-width, top - height * .32, z],
+      [-width * shoulder, top, z],
+      [width * shoulder, top, z],
+      [width, top - height * 0.32, z],
+      [width * 0.94, bottom + height * 0.22, z],
+      [width * 0.62, bottom, z],
+      [-width * 0.62, bottom, z],
+      [-width * 0.94, bottom + height * 0.22, z],
+      [-width, top - height * 0.32, z],
     ]
   })
   const triangles: Point[] = []
@@ -95,7 +134,14 @@ export function loft(parent: Group, material: Material, sections: Section[], sho
   return mesh(parent, geometry(triangles), material)
 }
 
-export function footprint(parent: Group, material: Material, side: number, points: Point[], thickness = .1, edge?: Material) {
+export function footprint(
+  parent: Group,
+  material: Material,
+  side: number,
+  points: Point[],
+  thickness = 0.1,
+  edge?: Material,
+) {
   const contour = points.map(([x, y, z]): Point => [x * side, y, z])
   if (side < 0) contour.reverse()
   plate(parent, material, contour, thickness, edge)
@@ -107,7 +153,7 @@ export function bake(parent: Group) {
   const transform = new Matrix4()
   parent.updateMatrixWorld(true)
   const inverse = parent.matrixWorld.clone().invert()
-  parent.traverse(part => {
+  parent.traverse((part) => {
     if (!(part instanceof Mesh) || Array.isArray(part.material)) return
     const original = part.geometry as BufferGeometry
     const shape = original.index ? original.toNonIndexed() : original.clone()

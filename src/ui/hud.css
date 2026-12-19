@@ -1,26 +1,133 @@
-#hud{background:radial-gradient(ellipse,transparent 58%,#01071568);text-shadow:0 2px 6px black;font-size:clamp(15px,1.4vw,25px);font-weight:700}
-#hud>div{position:absolute}
-#hud small{font:500 clamp(10px,.88vw,16px)/1.7 var(--mono);letter-spacing:.08em;text-transform:uppercase;display:block;color:var(--aqua)}
-.mission,.score,.gauges,.weapons{background:linear-gradient(90deg,#051323e3,#06152477);padding:.5em .9em;max-width:38vw;border-left:2px solid var(--aqua)}
-.mission,.score{top:3.5vh}
-.mission,.gauges{left:2.4vw}
-.score,.weapons{right:2.4vw;border:0;border-right:2px solid var(--orange);background:linear-gradient(270deg,#051323e3,#06152477)}
-.score{text-align:right;font-family:var(--mono)}
-#hud .score small{color:#ffb283}
-.gauges,.weapons{bottom:4vh;width:clamp(190px,18vw,335px);font-size:clamp(14px,1.2vw,24px)}
-#hud b{float:right;font:500 .9em var(--mono)}
-.gauge>div{height:4px;background:#a0b7c448;margin:.1em 0 .28em}
-.gauge i{display:block;height:100%;background:var(--aqua);box-shadow:0 0 6px #74edfd77}
-.gauge:nth-child(2) i{background:#e5f2ff}
-.weapons i,.gauge:nth-child(3) i,.alerts i{background:var(--orange)}
-.sight,.way,.alerts,.prompt{left:50%;text-align:center;transform:translate(-50%,-50%)}
-.sight{width:clamp(54px,5vw,110px);height:clamp(54px,5vw,110px);top:50%;color:#e1fbff;filter:drop-shadow(0 1px 3px #000)}
-#hud .sight svg{width:100%;height:100%}
-.sight.locked,.sight.hit{color:#ff9458}
-.way{color:#ffae63;font-size:26px;line-height:1;height:1em}
-#hud .way small{letter-spacing:0;color:#ffcb98;white-space:nowrap;margin-top:3px}
-.alerts{top:10%;color:#ff8a61;min-width:16vw}
-.prompt{top:70%;background:#030d1ed9;padding:.33em .83em;color:#e3f7ff;font-size:.93em;max-width:88vw;width:max-content}
-.prompt:empty{display:none}
-.astral-map header,.astral-map footer{position:static;height:auto}
-
+#hud {
+  background: radial-gradient(ellipse, transparent 58%, #01071568);
+  text-shadow: 0 2px 6px black;
+  font-size: clamp(15px, 1.4vw, 25px);
+  font-weight: 700;
+}
+#hud > div {
+  position: absolute;
+}
+#hud small {
+  font: 500 clamp(10px, 0.88vw, 16px)/1.7 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: block;
+  color: var(--aqua);
+}
+.mission,
+.score,
+.gauges,
+.weapons {
+  background: linear-gradient(90deg, #051323e3, #06152477);
+  padding: 0.5em 0.9em;
+  max-width: 38vw;
+  border-left: 2px solid var(--aqua);
+}
+.mission,
+.score {
+  top: 3.5vh;
+}
+.mission,
+.gauges {
+  left: 2.4vw;
+}
+.score,
+.weapons {
+  right: 2.4vw;
+  border: 0;
+  border-right: 2px solid var(--orange);
+  background: linear-gradient(270deg, #051323e3, #06152477);
+}
+.score {
+  text-align: right;
+  font-family: var(--mono);
+}
+#hud .score small {
+  color: #ffb283;
+}
+.gauges,
+.weapons {
+  bottom: 4vh;
+  width: clamp(190px, 18vw, 335px);
+  font-size: clamp(14px, 1.2vw, 24px);
+}
+#hud b {
+  float: right;
+  font: 500 0.9em var(--mono);
+}
+.gauge > div {
+  height: 4px;
+  background: #a0b7c448;
+  margin: 0.1em 0 0.28em;
+}
+.gauge i {
+  display: block;
+  height: 100%;
+  background: var(--aqua);
+  box-shadow: 0 0 6px #74edfd77;
+}
+.gauge:nth-child(2) i {
+  background: #e5f2ff;
+}
+.weapons i,
+.gauge:nth-child(3) i,
+.alerts i {
+  background: var(--orange);
+}
+.sight,
+.way,
+.alerts,
+.prompt {
+  left: 50%;
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.sight {
+  width: clamp(54px, 5vw, 110px);
+  height: clamp(54px, 5vw, 110px);
+  top: 50%;
+  color: #e1fbff;
+  filter: drop-shadow(0 1px 3px #000);
+}
+#hud .sight svg {
+  width: 100%;
+  height: 100%;
+}
+.sight.locked,
+.sight.hit {
+  color: #ff9458;
+}
+.way {
+  color: #ffae63;
+  font-size: 26px;
+  line-height: 1;
+  height: 1em;
+}
+#hud .way small {
+  letter-spacing: 0;
+  color: #ffcb98;
+  white-space: nowrap;
+  margin-top: 3px;
+}
+.alerts {
+  top: 10%;
+  color: #ff8a61;
+  min-width: 16vw;
+}
+.prompt {
+  top: 70%;
+  background: #030d1ed9;
+  padding: 0.33em 0.83em;
+  color: #e3f7ff;
+  font-size: 0.93em;
+  max-width: 88vw;
+  width: max-content;
+}
+.prompt:empty {
+  display: none;
+}
+.astral-map header,
+.astral-map footer {
+  position: static;
+  height: auto;
+}
