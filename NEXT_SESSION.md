@@ -1,0 +1,1 @@
+Initialisierung abgeschlossen. Aktuell Entwicklung der Module in src/ und public/levels. Als Nächstes Integration und Tests. npm install, npm run dev, npm run test, npm run validate-levels, npm run build, npm run test:e2e. Alle Abnahmekriterien offen. Siehe TASKS.md.

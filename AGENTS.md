@@ -1,0 +1,2 @@
+# Astralshooter
+Beim Start PROJECT.md, NEXT_SESSION.md, TASKS.md und PROGRESS.md lesen. Git-Status, Quellen und Tests prüfen. Nur die Hauptsitzung erwirbt die Sperre mit mkdir .session-lock und gibt diese beim Beenden frei. Bei bestehender Sperre keine parallele Hauptarbeit starten. Arbeitspakete nur in den zugewiesenen Dateien bearbeiten. Dokumentation und UI auf Deutsch. Keine Veröffentlichung ohne ausdrückliche Freigabe. Prüfungen ehrlich dokumentieren.
