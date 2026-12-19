@@ -1,3 +1,4 @@
+import { targetRadius } from '../../src/core/targetSize'
 import { Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { runAI } from '../../src/combat/ai'
@@ -264,4 +265,21 @@ describe('Gegnerverhalten', () => {
       expect(boss.objective).toBe('Wächter besiegen')
     },
   )
+})
+
+it('trifft eine achtfach vergrößerte Drohne auch sechs Meter neben der Mitte', () => {
+  const { s, world } = arena({ enemies: [{ kind: 'scout', at: [6, 0, -25] }] })
+  const drone = s.enemies[0]
+  expect(targetRadius(s, drone)).toBeCloseTo(8 * drone.radius)
+  launch(s, world, s.player.p, forward, 2, 90)
+  updateShots(s, world, 0.2)
+  expect(drone.hp).toBe(0)
+})
+
+it('begrenzt die Zielgröße im Tunnel und nah am Cockpit', () => {
+  const { s } = arena({ rooms: [room('A'), room('B', -90)], links: [{ a: 'A', b: 'B' }] })
+  const drone = spawn('gunner', new Vector3(0, 0, -45), 0)
+  expect(targetRadius(s, drone)).toBe(2.5)
+  drone.p.set(0, 0, -2)
+  expect(targetRadius(s, drone)).toBe(drone.radius)
 })

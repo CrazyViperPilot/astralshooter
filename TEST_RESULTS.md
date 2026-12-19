@@ -1,5 +1,7 @@
 # Testbericht für Astralshooter 1.0
 
+**Aktualisierung der Gegnergröße** · 49/49 Unit-Tests einschließlich seitlichem Treffer bei achtfacher Größe und Begrenzung im Tunnel und Nahbereich. Neubau und 6/6 Pilotmissionen erfolgreich. [Neue Cockpitaufnahme](docs/images/drohne.jpg). Die folgenden Browserreihen, Messungen und Prüfsummen beziehen sich auf die ursprüngliche Fassung. Aktuelle Prüfsummen liegen unter downloads/SHA256SUMS im Repository.
+
 **Prüfstand vom 19. Dezember 2026** · Auslieferungskandidat. Offene Nachweise stehen unten und in [BUGS.md](BUGS.md). Die Ergebnisse beziehen sich auf die jeweils beschriebenen Testbedingungen.
 
 ## Reproduzierbarkeit

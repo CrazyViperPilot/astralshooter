@@ -1,3 +1,4 @@
+import { targetRadius } from '../core/targetSize'
 import { Vector3 } from 'three'
 import type { Vector3 as V } from 'three'
 import type { Enemy, Prop, Shot, State } from '../core/types'
@@ -328,8 +329,8 @@ function advance(s: State, world: World, shot: Shot, dt: number): boolean {
   } else {
     for (const other of s.enemies) {
       if (other.hp <= 0) continue
-      const time = sphereHit(origin, step, other.p, other.radius + weapon.radius)
-      if (time < earliest) {
+      const time = sphereHit(origin, step, other.p, targetRadius(s, other) + weapon.radius)
+      if (time < earliest && world.clear(origin.clone().addScaledVector(step, time), other.p, s.doors)) {
         earliest = time
         enemy = other
       }

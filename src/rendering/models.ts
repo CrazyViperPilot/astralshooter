@@ -1,3 +1,4 @@
+import { targetRadius } from '../core/targetSize'
 import {
   Group,
   IcosahedronGeometry,
@@ -186,6 +187,7 @@ export class Models {
       }
       view.seen = this.frame
       this.pose(view, enemy, state.time, damping)
+      view.root.scale.setScalar(targetRadius(state, enemy) / enemy.radius)
     }
     for (const [id, view] of this.enemies) {
       if (view.seen === this.frame) continue
