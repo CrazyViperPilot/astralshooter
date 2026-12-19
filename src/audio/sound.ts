@@ -1,124 +1,473 @@
-import type { State, Settings, FX } from '../core/types'
+import { Vector3 } from 'three'
+import { itemTypes } from '../core/types'
+import type { FX, Settings, State } from '../core/types'
 import type { World } from '../core/world'
 
-type AudioKit = { context: AudioContext; master: GainNode; music: GainNode; sfx: GainNode; ambient: GainNode }
-const heavyZones = new Set(['reactor', 'smelter', 'turbine', 'assembly', 'foundry', 'conveyor', 'excavator', 'lattice', 'singularity', 'server'])
-const quietZones = new Set(['cryo', 'lab', 'secret', 'blackout', 'egress'])
+type Point = { x: number; y: number; z: number }
+type Layer = {
+  wave?: OscillatorType; pitch: number; end: number; seconds: number; peak: number
+  delay: number; attack: number
+}
+type Bed = { pitch: OscillatorNode; low: OscillatorNode; color: BiquadFilterNode; gain: GainNode }
+type Kit = {
+  context: AudioContext; master: GainNode; music: GainNode; sfx: GainNode; ambient: GainNode
+  score: GainNode; room: GainNode; reverb: ConvolverNode; wet: GainNode; noise: AudioBuffer
+  station: Bed; engine: Bed; charge: OscillatorNode; chargeGain: GainNode; exhaust: GainNode
+  exhaustFilter: BiquadFilterNode; rocket: PannerNode
+}
 
-/** Prozeduraler Synthesizer: sämtliche Klänge werden lokal im Browser erzeugt. */
+const limit = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value))
+const hz = (note: number) => 440 * 2 ** ((note - 69) / 12)
+const tone = (wave: OscillatorType, pitch: number, end: number, seconds: number, peak: number, delay = 0, attack = .012): Layer =>
+  ({ wave, pitch, end, seconds, peak, delay, attack })
+const noise = (pitch: number, end: number, seconds: number, peak: number, delay = 0, attack = .008): Layer =>
+  ({ pitch, end, seconds, peak, delay, attack })
+const floor = .0002
+const bossKinds = new Set(['forge', 'queen', 'core'])
+const passiveModes = new Set(['patrol', 'investigate', 'search', 'stunned'])
+const personal = new Set(['fire', 'hurt', 'shieldBreak', 'boost', 'lock', 'pickup', 'checkpoint', 'won', 'dead', 'message'])
+const roomPresets: Record<string, [number, number, number]> = {
+  dock: [37, 260, .32], transit: [33, 190, .2], storage: [31, 160, .24], reactor: [49, 390, .57],
+  antenna: [55, 460, .33], workshop: [42, 350, .38], shaft: [26, 210, .46], excavator: [32, 490, .55],
+  conveyor: [39, 420, .49], smelter: [36, 510, .63], turbine: [44, 565, .62], coolant: [52, 420, .35],
+  cryo: [59, 780, .24], lab: [57, 580, .21], blackout: [27, 130, .25], assembly: [35, 510, .48],
+  foundry: [30, 470, .57], server: [46, 640, .35], lattice: [49, 390, .32], singularity: [25, 690, .64],
+  egress: [43, 320, .21], seal: [32, 210, .22], secret: [53, 390, .19],
+}
+
+// Layered envelopes in projectile order. The second layer contributes the
+// material, exhaust or electrical transient that distinguishes weapon families.
+const weapons: Layer[][] = [
+  [tone('triangle', 950, 240, .125, .19), tone('sine', 1720, 660, .065, .045)],
+  [tone('sawtooth', 240, 91, .21, .14), tone('sine', 510, 160, .26, .12, .02), noise(680, 240, .18, .07)],
+  [noise(1900, 280, .075, .19), tone('triangle', 118, 51, .085, .11)],
+  [tone('sawtooth', 595, 113, .26, .13), tone('square', 680, 980, .14, .045), noise(3900, 940, .22, .09)],
+  [tone('triangle', 128, 39, .38, .2), tone('sawtooth', 360, 57, .41, .15), noise(1900, 330, .30, .17)],
+  [tone('triangle', 142, 42, .27, .16), noise(980, 290, .34, .18)],
+  [tone('triangle', 430, 170, .22, .095), tone('sine', 530, 920, .145, .08, .045), noise(1260, 360, .26, .16)],
+  [tone('square', 234, 117, .11, .11), noise(2050, 430, .18, .12), noise(1400, 500, .26, .13, .065)],
+  [tone('sine', 106, 34, .52, .26), tone('sawtooth', 118, 53, .42, .11), noise(1100, 220, .51, .21)],
+  [tone('triangle', 270, 98, .16, .15), noise(2700, 800, .12, .12), tone('sine', 870, 810, .13, .10, .145)],
+]
+const blast = [tone('sine', 89, 29, .72, .29), noise(1600, 140, .62, .28), noise(3700, 180, 1.15, .12, .07, .06)]
+const impact = [noise(2700, 950, .11, .15), tone('triangle', 390, 180, .17, .082), tone('sine', 1345, 1200, .23, .052)]
+const electrical = [noise(4300, 320, .34, .17), tone('sawtooth', 290, 98, .27, .12), tone('triangle', 625, 115, .45, .075)]
+
+function chime(notes: number[], peak = .105, spacing = .095) {
+  return notes.map((note, i) => tone('sine', hz(note), hz(note), .27 + i * .025, peak, i * spacing, .016))
+}
+
+function setPosition(panner: PannerNode, p: Point, time: number) {
+  panner.positionX.setTargetAtTime(p.x, time, .025)
+  panner.positionY.setTargetAtTime(p.y, time, .025)
+  panner.positionZ.setTargetAtTime(p.z, time, .025)
+}
+
+function panner(context: AudioContext) {
+  const node = context.createPanner()
+  node.panningModel = 'HRTF'
+  node.distanceModel = 'inverse'
+  node.refDistance = 3.5
+  node.maxDistance = 110
+  node.rolloffFactor = 1.12
+  return node
+}
+
+function noiseBuffer(context: AudioContext, seconds: number, channels = 1) {
+  const buffer = context.createBuffer(channels, Math.floor(context.sampleRate * seconds), context.sampleRate)
+  let random = 0x726af1
+  for (let channel = 0; channel < channels; channel++) {
+    const samples = buffer.getChannelData(channel)
+    let last = 0
+    for (let i = 0; i < samples.length; i++) {
+      random = (Math.imul(random, 1664525) + 1013904223) >>> 0
+      last = (random / 0x80000000 - 1) * .78 + last * .22
+      samples[i] = channels === 1 ? last : last * (1 - i / samples.length) ** 2.8
+    }
+  }
+  return buffer
+}
+
+function loop(context: AudioContext, buffer: AudioBuffer, node: AudioNode) {
+  const source = context.createBufferSource()
+  source.buffer = buffer
+  source.loop = true
+  source.connect(node)
+  source.start()
+}
+
+function bed(context: AudioContext, buffer: AudioBuffer, output: AudioNode, wave: OscillatorType): Bed {
+  const pitch = context.createOscillator(), low = context.createOscillator()
+  const frequencyMix = context.createGain(), airMix = context.createGain()
+  const color = context.createBiquadFilter(), gain = context.createGain()
+  pitch.type = wave
+  low.type = 'sine'
+  pitch.frequency.value = 38
+  low.frequency.value = 24
+  frequencyMix.gain.value = .17
+  airMix.gain.value = .27
+  color.type = 'lowpass'
+  color.frequency.value = 260
+  color.Q.value = .65
+  gain.gain.value = 0
+  pitch.connect(frequencyMix); low.connect(frequencyMix); frequencyMix.connect(color)
+  loop(context, buffer, airMix); airMix.connect(color); color.connect(gain); gain.connect(output)
+  pitch.start(); low.start()
+  return { pitch, low, color, gain }
+}
+
+function createKit(): Kit {
+  const context = new AudioContext()
+  const master = context.createGain(), music = context.createGain(), sfx = context.createGain(), ambient = context.createGain()
+  const score = context.createGain(), room = context.createGain(), reverb = context.createConvolver(), wet = context.createGain()
+  const limiter = context.createDynamicsCompressor()
+  limiter.threshold.value = -12
+  limiter.knee.value = 5
+  limiter.ratio.value = 16
+  limiter.attack.value = .004
+  limiter.release.value = .19
+  reverb.buffer = noiseBuffer(context, 1.75, 2)
+  wet.gain.value = .36
+  score.gain.value = room.gain.value = 0
+  score.connect(music); room.connect(ambient); reverb.connect(wet); wet.connect(sfx)
+  music.connect(master); sfx.connect(master); ambient.connect(master); master.connect(limiter); limiter.connect(context.destination)
+
+  const buffer = noiseBuffer(context, 2)
+  const station = bed(context, buffer, room, 'triangle')
+  const engine = bed(context, buffer, sfx, 'triangle')
+  const charge = context.createOscillator(), chargeGain = context.createGain()
+  charge.type = 'triangle'; charge.frequency.value = 100; chargeGain.gain.value = 0
+  charge.connect(chargeGain); chargeGain.connect(sfx); charge.start()
+  const exhaust = context.createGain(), exhaustFilter = context.createBiquadFilter(), rocket = panner(context)
+  exhaust.gain.value = 0
+  exhaustFilter.type = 'bandpass'; exhaustFilter.Q.value = .9; exhaustFilter.frequency.value = 720
+  loop(context, buffer, exhaustFilter); exhaustFilter.connect(exhaust); exhaust.connect(rocket); rocket.connect(sfx)
+  return { context, master, music, sfx, ambient, score, room, reverb, wet, noise: buffer, station, engine, charge, chargeGain, exhaust, exhaustFilter, rocket }
+}
+
 export class Sound {
-  private kit?: AudioKit
+  private kit?: Kit
   private settings?: Settings
-  private musicClock = 0
-  private beat = 0
-  private ambientClock = 0
   private readonly heard = new WeakSet<FX>()
-  private musicLevel = 0
-  private disposed = false
+  private readonly cooldowns = new Map<string, number>()
+  private readonly look = new Vector3()
+  private readonly top = new Vector3()
+  private voices = 0
+  private intensity = 0
+  private boss = 0
+  private nextBeat = 0
+  private beat = 0
+  private echo = .12
+  private boost = 0
+  private lastTime = 0
+  private level = ''
 
   start(): void {
-    if (this.disposed || typeof window === 'undefined' || !window.AudioContext) return
+    if (typeof window === 'undefined' || !window.AudioContext) return
     if (!this.kit) {
-      const context = new AudioContext()
-      const master = context.createGain(), music = context.createGain(), sfx = context.createGain(), ambient = context.createGain()
-      music.connect(master); sfx.connect(master); ambient.connect(master); master.connect(context.destination)
-      this.kit = { context, master, music, sfx, ambient }
-      this.configure(this.settings ?? { master: .8, music: .45, sfx: .8, ambient: .45 } as Settings)
+      this.kit = createKit()
+      this.setVolumes()
     }
-    if (this.kit.context.state === 'suspended') void this.kit.context.resume()
+    if (this.kit.context.state === 'suspended') void this.kit.context.resume().catch(() => undefined)
   }
 
   configure(options: Settings): void {
     this.settings = options
-    if (!this.kit) return
-    const now = this.kit.context.currentTime
-    for (const [node, value] of [[this.kit.master, options.master], [this.kit.music, options.music], [this.kit.sfx, options.sfx], [this.kit.ambient, options.ambient]] as const) {
-      node.gain.setTargetAtTime(Math.max(0, Math.min(1, value ?? .5)), now, .08)
-    }
+    this.setVolumes()
   }
 
-  menu(): void { this.start(); this.tone(660, .055, 'sine', .12, this.kit?.sfx) }
+  private setVolumes() {
+    if (!this.kit) return
+    const { context, master, music, sfx, ambient } = this.kit
+    const o = this.settings
+    const volumes: [GainNode, number][] = [[master, o?.master ?? .8], [music, o?.music ?? .45], [sfx, o?.sfx ?? .8], [ambient, o?.ambient ?? .45]]
+    for (const [node, value] of volumes) node.gain.setTargetAtTime(limit(value), context.currentTime, .08)
+  }
+
+  menu(): void {
+    this.start()
+    this.play(chime([67, 74], .075, .045))
+  }
+
   pause(): void {
     if (!this.kit) return
-    const now = this.kit.context.currentTime
-    this.kit.music.gain.setTargetAtTime(0, now, .08)
-    if (this.kit.context.state === 'suspended') void this.kit.context.resume()
+    const kit = this.kit
+    const now = kit.context.currentTime
+    for (const node of [kit.score, kit.room, kit.engine.gain, kit.exhaust, kit.chargeGain]) node.gain.setTargetAtTime(0, now, .05)
+    this.nextBeat = 0
   }
 
   update(s: State, world: World, dt: number): void {
-    if (!this.kit || this.disposed) return
-    const { context } = this.kit
-    if (context.state === 'suspended') void context.resume()
-    this.setListener(s)
-    const room = world.room(s.player.p)
-    const soundZone = room?.sound ?? 'transit'
-    const ambientTarget = heavyZones.has(soundZone) ? .16 : quietZones.has(soundZone) ? .045 : .09
-    this.ambientClock += dt
-    if (this.ambientClock > 5.8) { this.ambientClock = 0; this.ambientBed(ambientTarget, this.zonePitch(soundZone)) }
-    for (const event of s.events) if (!this.heard.has(event)) { this.heard.add(event); this.playEvent(event, s, world) }
+    const kit = this.kit
+    if (!kit || kit.context.state !== 'running') return
+    const now = kit.context.currentTime
+    const playing = s.status === 'playing'
+    if (this.level !== s.level.id || s.time < this.lastTime) {
+      this.level = s.level.id
+      this.nextBeat = 0
+      this.beat = 0
+      this.intensity = this.boss = this.boost = 0
+      this.cooldowns.clear()
+    }
+    this.lastTime = s.time
+    this.listener(s, kit.context.listener, now)
+    const chamber = world.room(s.player.p)
+    const [pitch, color, rumble] = roomPresets[chamber?.sound ?? 'transit'] ?? roomPresets.transit
+    const dimensions = chamber?.size ?? [8, 8, 8]
+    const volume = dimensions[0] * dimensions[1] * dimensions[2]
+    this.echo = .07 + limit((Math.cbrt(volume) - 10) / 35) * .52
+    kit.room.gain.setTargetAtTime(playing ? .75 : 0, now, .24)
+    kit.station.pitch.frequency.setTargetAtTime(pitch, now, .75)
+    kit.station.low.frequency.setTargetAtTime(pitch * .73, now, 1)
+    kit.station.color.frequency.setTargetAtTime(color, now, .5)
+    kit.station.gain.gain.setTargetAtTime(rumble, now, .55)
 
-    const danger = Math.max(s.enemies.filter(e => e.hp > 0).length / 5, s.enemies.some(e => e.kind === 'queen' || e.kind === 'core') ? .9 : 0, s.player.hull < 30 ? .75 : 0)
-    const target = s.status === 'playing' ? Math.min(1, danger) : 0
-    this.musicLevel += (target - this.musicLevel) * Math.min(1, dt * .7)
-    const gain = this.kit.music.gain
-    gain.setTargetAtTime((this.settings?.music ?? .5) * (s.status === 'playing' ? .36 : 0), context.currentTime, .35)
-    this.musicClock += dt
-    if (this.musicClock > (this.musicLevel > .55 ? .32 : .62)) {
-      this.musicClock = 0; this.musicStep(this.musicLevel, s.time)
+    for (const event of s.events) {
+      if (this.heard.has(event)) continue
+      this.heard.add(event)
+      this.event(event, s, world)
+    }
+    this.propulsion(s, world, dt)
+    this.threats(s, world, dt)
+    kit.score.gain.setTargetAtTime(playing ? .78 : 0, now, .27)
+    if (playing) {
+      this.warnings(s, now)
+      this.music(now)
+    } else this.nextBeat = 0
+  }
+
+  private listener(s: State, listener: AudioListener, now: number) {
+    const p = s.player.p
+    this.look.set(0, 0, -1).applyQuaternion(s.player.q)
+    this.top.set(0, 1, 0).applyQuaternion(s.player.q)
+    listener.positionX.setTargetAtTime(p.x, now, .025)
+    listener.positionY.setTargetAtTime(p.y, now, .025)
+    listener.positionZ.setTargetAtTime(p.z, now, .025)
+    listener.forwardX.setValueAtTime(this.look.x, now)
+    listener.forwardY.setValueAtTime(this.look.y, now)
+    listener.forwardZ.setValueAtTime(this.look.z, now)
+    listener.upX.setValueAtTime(this.top.x, now)
+    listener.upY.setValueAtTime(this.top.y, now)
+    listener.upZ.setValueAtTime(this.top.z, now)
+  }
+
+  private propulsion(s: State, world: World, dt: number) {
+    const { context, engine, charge, chargeGain, exhaust, exhaustFilter, rocket } = this.kit!
+    const now = context.currentTime
+    const flying = s.status === 'playing'
+    const speed = limit(s.player.v.length() / 36)
+    this.boost = Math.max(0, this.boost - dt * .64)
+    const thrust = Math.max(speed, this.boost)
+    engine.pitch.frequency.setTargetAtTime(37 + 59 * thrust, now, .09)
+    engine.low.frequency.setTargetAtTime(28 + 28 * speed, now, .11)
+    engine.color.frequency.setTargetAtTime(175 + 620 * thrust + this.boost * 420, now, .12)
+    engine.gain.gain.setTargetAtTime(flying ? .21 + speed * .42 + this.boost * .28 : 0, now, .08)
+    charge.frequency.setTargetAtTime(125 + 495 * s.player.charge ** 1.35, now, .055)
+    chargeGain.gain.setTargetAtTime(flying && s.player.charge > 0 ? .032 + s.player.charge * .048 : 0, now, .042)
+
+    let nearest: State['shots'][number] | undefined
+    let range = 75 ** 2
+    for (const shot of s.shots) {
+      if (shot.type < 5 || shot.type > 8) continue
+      const distance = shot.p.distanceToSquared(s.player.p)
+      if (distance < range) { range = distance; nearest = shot }
+    }
+    if (nearest && flying) {
+      const blocked = !world.clear(s.player.p, nearest.p, s.doors)
+      setPosition(rocket, nearest.p, now)
+      exhaustFilter.frequency.setTargetAtTime(blocked ? 270 : nearest.type === 8 ? 460 : 880, now, .1)
+      exhaust.gain.setTargetAtTime(blocked ? .085 : .19, now, .06)
+    } else exhaust.gain.setTargetAtTime(0, now, .06)
+  }
+
+  private threats(s: State, world: World, dt: number) {
+    const now = this.kit!.context.currentTime
+    let danger = 0
+    let boss = 0
+    let audible: State['enemies'][number] | undefined
+    let nearest = 38 ** 2
+    for (const enemy of s.enemies) {
+      if (enemy.hp <= 0) continue
+      const distanceSq = enemy.p.distanceToSquared(s.player.p)
+      if (distanceSq > 66 ** 2) continue
+      const distance = Math.sqrt(distanceSq)
+      const active = !passiveModes.has(enemy.mode)
+      const visible = world.clear(s.player.p, enemy.p, s.doors)
+      const closeness = 1 - distance / 66
+      danger += closeness * (active ? .53 : .16) * (visible ? 1 : .22)
+      if (bossKinds.has(enemy.kind) && active) boss = Math.max(boss, (visible ? .95 : .49) * (.65 + closeness * .35))
+      if ((!audible || nearest > distanceSq) && distanceSq < 38 ** 2 && enemy.v.lengthSq() > 5) {
+        nearest = distanceSq
+        audible = enemy
+      }
+    }
+    if (audible && this.ready('motor', now, .36)) {
+      const blocked = !world.clear(s.player.p, audible.p, s.doors)
+      const pitch = bossKinds.has(audible.kind) ? 73 : 110 + audible.v.length() * 6
+      this.play([tone('triangle', pitch, pitch * .86, .30, .145, 0, .08), noise(380, 185, .3, .075, 0, .09)], audible.p, blocked)
+    }
+    const pressure = s.level.escape && s.escape > 0 ? .83 : s.player.hull < 30 ? .53 : 0
+    const target = Math.max(pressure, limit(danger), boss)
+    this.intensity += (target - this.intensity) * (1 - Math.exp(-dt * (target > this.intensity ? 2 : .55)))
+    this.boss += (boss - this.boss) * (1 - Math.exp(-dt * 1.4))
+  }
+
+  private ready(key: string, time: number, gap: number) {
+    if ((this.cooldowns.get(key) ?? -Infinity) > time) return false
+    this.cooldowns.set(key, time + gap)
+    return true
+  }
+
+  private warnings(s: State, now: number) {
+    if (s.escape > 0 && s.escape < 11 && this.ready('escape', now, s.escape < 5 ? .52 : 1)) {
+      this.play([tone('square', 785, 765, .105, .062), tone('triangle', 587, 587, .15, .1, .14)])
+    } else if (s.player.hull < 26 && this.ready('hull', now, 1.7)) {
+      this.play([tone('triangle', 392, 382, .21, .115), tone('triangle', 262, 251, .28, .105, .22)])
+    } else if (s.player.shield === 0 && this.ready('shield', now, 3.5)) {
+      this.play([tone('sine', 244, 191, .19, .092)])
     }
   }
 
-  private setListener(s: State): void {
-    const k = this.kit!, listener = k.context.listener, p = s.player.p, forward = { x: 0, y: 0, z: -1 }, up = { x: 0, y: 1, z: 0 }
-    const f = forward, u = up
-    // Three.js Quaternion stores the listener orientation; rotate canonical -Z and +Y.
-    const q = s.player.q
-    const rotate = (v: typeof f) => ({ x: v.x + 2 * (q.w * (q.y * v.z - q.z * v.y) + q.y * (q.x * v.y - q.y * v.x) - q.z * (q.z * v.x - q.x * v.z)), y: v.y + 2 * (q.w * (q.z * v.x - q.x * v.z) + q.z * (q.x * v.y - q.y * v.x) - q.x * (q.y * v.z - q.z * v.y)), z: v.z + 2 * (q.w * (q.x * v.y - q.y * v.x) + q.x * (q.z * v.x - q.x * v.z) - q.y * (q.x * v.y - q.y * v.x)) })
-    const look = rotate(f), top = rotate(u)
-    if (listener.positionX) { listener.positionX.setTargetAtTime(p.x, k.context.currentTime, .04); listener.positionY.setTargetAtTime(p.y, k.context.currentTime, .04); listener.positionZ.setTargetAtTime(p.z, k.context.currentTime, .04) }
-    else listener.setPosition(p.x, p.y, p.z)
-    if (listener.forwardX) { listener.forwardX.setValueAtTime(look.x, k.context.currentTime); listener.forwardY.setValueAtTime(look.y, k.context.currentTime); listener.forwardZ.setValueAtTime(look.z, k.context.currentTime); listener.upX.setValueAtTime(top.x, k.context.currentTime); listener.upY.setValueAtTime(top.y, k.context.currentTime); listener.upZ.setValueAtTime(top.z, k.context.currentTime) }
-    else listener.setOrientation(look.x, look.y, look.z, top.x, top.y, top.z)
+  private event(event: FX, s: State, world: World) {
+    const now = this.kit!.context.currentTime
+    const type = event.type
+    const item = itemTypes[event.id ?? -1]
+    const variant = event.id ?? 0
+    const p = personal.has(type) ? undefined : event.p
+    if (p && p.distanceToSquared(s.player.p) > 105 ** 2) return
+    if (type === 'hurt' && !this.ready('hurt', now, .16)) return
+    if ((type === 'impact' || type === 'hit') && !this.ready(type, now, .035)) return
+    if (type === 'boost') this.boost = 1
+    let layers: Layer[]
+    switch (type) {
+      case 'fire': layers = weapons[variant] ?? weapons[0]; break
+      case 'enemyFire': layers = (weapons[variant] ?? weapons[0]).map(layer => ({ ...layer, peak: layer.peak * .7, pitch: layer.pitch * .75 })); break
+      case 'impact': layers = impact; break
+      case 'hit': layers = [noise(1720, 510, .13, .15), tone('triangle', 252, 97, .18, .11)]; break
+      case 'explosion': layers = blast; break
+      case 'death': layers = variant >= 8 ? [...blast, tone('sawtooth', 91, 24, 1.35, .185), noise(760, 145, .8, .16, .27)] : blast; break
+      case 'lock': layers = chime([82, 87], .095, .08); break
+      case 'charge': layers = [tone('sine', 174, 520, .44, .105, 0, .045), noise(920, 1800, .26, .055, .05, .07)]; break
+      case 'arc': layers = electrical; break
+      case 'hurt': layers = s.player.shield > 0 ? [noise(5700, 460, .21, .15), tone('triangle', 470, 160, .33, .105)] : [noise(1020, 170, .28, .13), tone('sine', 125, 43, .32, .19)]; break
+      case 'shieldBreak': layers = [...electrical, tone('triangle', 700, 41, .67, .18, .10)]; break
+      case 'door': layers = [noise(560, 100, .55, .22, 0, .08), tone('triangle', 95, 78, .51, .14, 0, .1), ...impact.map(layer => ({ ...layer, delay: .44, peak: layer.peak * .52 }))]; break
+      case 'terminal': layers = item === 'machine' ? [noise(330, 185, .68, .18), tone('triangle', 44, 105, .71, .18, .06, .12)] : chime([69, 76], .105, .076); break
+      case 'pickup': layers = item === 'upgrade' || item === 'rockets' || item === 'ammo' ? chime([52, 64, 71, 76], .12, .071) : chime([67, 72, 81]); break
+      case 'boost': layers = [noise(320, 1600, .47, .24, 0, .07), tone('sawtooth', 49, 104, .42, .13, .03, .04)]; break
+      case 'checkpoint': layers = chime([55, 62, 67, 71], .13); break
+      case 'won': layers = [...chime([50, 57, 62, 65, 69, 74], .13, .13), tone('triangle', 73, 73, 1.3, .14, 0, .12)]; break
+      case 'dead': layers = [tone('sawtooth', 151, 34, 1.25, .16, 0, .045), noise(1450, 165, .85, .21), ...chime([49, 46, 38], .077, .22)]; break
+      case 'alarm': layers = [tone('square', 415, 460, .22, .081), tone('triangle', 550, 460, .25, .16, .24), tone('square', 415, 460, .22, .081, .52)]; break
+      case 'message':
+        if (s.events.some(other => other !== event && (other.type === 'terminal' || other.type === 'pickup'))) return
+        layers = chime([65], .055); break
+      default: return
+    }
+    this.play(layers, p, p ? !world.clear(s.player.p, p, s.doors) : false)
   }
 
-  private playEvent(event: FX, s: State, world: World): void {
-    const p = event.p, type = event.type, weapon = event.id ?? 0
-    const recipes: Record<string, [number, number, OscillatorType, number]> = {
-      fire: [[110, 180, 260, 390, 520][weapon % 5], .11, weapon === 2 ? 'sawtooth' : 'triangle', .17], enemyFire: [170, .13, 'square', .08], impact: [92, .16, 'triangle', .2], explosion: [52, .75, 'sawtooth', .27], death: [62, .8, 'triangle', .26], lock: [760, .09, 'sine', .11], charge: [440, .22, 'sine', .1], arc: [360, .24, 'sawtooth', .14], hit: [210, .08, 'square', .1], hurt: [74, .3, 'sawtooth', .18], shieldBreak: [122, .65, 'sawtooth', .22], door: [98, .5, 'triangle', .16], terminal: [580, .12, 'sine', .12], pickup: [880, .22, 'sine', .13], boost: [68, .4, 'sawtooth', .11], checkpoint: [520, .42, 'sine', .14], won: [660, .8, 'triangle', .2], dead: [48, .9, 'sawtooth', .2], alarm: [430, .4, 'square', .12], message: [500, .07, 'sine', .06] }
-    const recipe = recipes[type]
-    if (recipe) this.tone(recipe[0], recipe[1], recipe[2], recipe[3], this.kit!.sfx, p, p && !world.clear(s.player.p, p, s.doors))
+  private music(now: number) {
+    if (this.nextBeat < now - .2) this.nextBeat = now + .025
+    const tempo = 84 + this.intensity * 23 + this.boss * 8
+    for (let n = 0; n < 3 && this.nextBeat < now + .11; n++) {
+      const length = 60 / tempo / 4
+      const step = this.beat % 16
+      const measure = Math.floor(this.beat / 16) % 8
+      const root = [38, 38, 34, 36, 38, 41, 34, 37][measure]
+      const intensity = this.intensity
+      const boss = this.boss
+      const layers: Layer[] = []
+      if (step === 0) {
+        const pad = [0, 7, 15, measure % 4 === 3 ? 18 : 22]
+        for (const note of pad) layers.push(tone(note === 0 ? 'sine' : 'triangle', hz(root + note), hz(root + note) * 1.002, length * 18, .058 + boss * .016, 0, .38))
+      }
+      if ([0, 5, 8, 12, 14].includes(step)) {
+        const note = step === 12 ? 7 : step === 14 ? 12 : 0
+        layers.push(tone('triangle', hz(root + note), hz(root + note) * .988, length * 2.6, .055 + .105 * intensity, 0, .027))
+      }
+      if ([0, 8].includes(step) || intensity > .5 && [6, 11, 14].includes(step)) {
+        layers.push(tone('sine', 118, 38, .22, .05 + intensity * .22, 0, .006))
+      }
+      if (step === 4 || step === 12) {
+        layers.push(noise(1940, 510, .19, .033 + intensity * .115), tone('triangle', 176, 88, .22, intensity * .09 + .015))
+      }
+      if (step % 2 === 1) layers.push(noise(6300, 3500, step % 4 === 3 ? .11 : .04, .013 + intensity * .056))
+      if (step % 4 === 2 || step === 15 && intensity > .35) {
+        const note = [12, 19, 22, 15, 17, 24, 15, 19][(this.beat >> 1) % 8]
+        layers.push(tone(boss > .6 ? 'sawtooth' : 'triangle', hz(root + note), hz(root + note) * 1.005, length * 1.5, .033 + intensity * .042, 0, .02))
+      }
+      if (boss > .15 && [3, 7, 10, 15].includes(step)) {
+        layers.push(noise(1230, 340, .24, .12 * boss), tone('sawtooth', hz(root - 1), hz(root - 13), .28, .073 * boss))
+      }
+      this.play(layers, undefined, false, this.kit!.score, this.nextBeat)
+      this.beat++
+      this.nextBeat += length
+    }
   }
 
-  private tone(freq: number, duration: number, wave: OscillatorType, volume: number, bus?: GainNode, p?: { x: number; y: number; z: number }, muffled = false): void {
-    if (!this.kit) return
-    const { context } = this.kit, t = context.currentTime
-    const osc = context.createOscillator(), amp = context.createGain(), filter = context.createBiquadFilter()
-    osc.type = wave; osc.frequency.setValueAtTime(freq, t); osc.frequency.exponentialRampToValueAtTime(Math.max(24, freq * .48), t + duration)
-    filter.type = 'lowpass'; filter.frequency.value = Math.max(400, freq * 5)
-    amp.gain.setValueAtTime(.0001, t); amp.gain.exponentialRampToValueAtTime(volume, t + .012); amp.gain.exponentialRampToValueAtTime(.0001, t + duration)
-    osc.connect(filter); filter.connect(amp)
+  private play(layers: Layer[], p?: Point, blocked = false, output?: GainNode, start?: number) {
+    const kit = this.kit
+    if (!kit || !layers.length || this.voices + layers.length > 72) return
+    const { context } = kit
+    const now = Math.max(context.currentTime, start ?? 0)
+    let sink: AudioNode = output ?? kit.sfx
+    let cleanup = () => {}
     if (p) {
-      const pan = context.createPanner(); pan.panningModel = 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = 3; pan.maxDistance = 90; pan.rolloffFactor = 1.15
-      if (pan.positionX) { pan.positionX.value = p.x; pan.positionY.value = p.y; pan.positionZ.value = p.z } else pan.setPosition(p.x, p.y, p.z)
-      if (muffled) { const muffler = context.createBiquadFilter(); muffler.type = 'lowpass'; muffler.frequency.value = 620; amp.connect(muffler); muffler.connect(pan) } else amp.connect(pan)
-      pan.connect(bus ?? this.kit.sfx)
-    } else amp.connect(bus ?? this.kit.sfx)
-    osc.start(t); osc.stop(t + duration + .03)
-  }
-
-  private ambientBed(volume: number, root: number): void {
-    this.tone(root, 3.8, 'sine', volume, this.kit?.ambient)
-    this.tone(root * 1.497, 2.8, 'triangle', volume * .28, this.kit?.ambient)
-  }
-  private zonePitch(zone: string): number {
-    const pitches: Record<string, number> = { dock: 38, transit: 34, storage: 31, reactor: 48, antenna: 56, workshop: 42, shaft: 28, excavator: 32, conveyor: 40, smelter: 36, turbine: 44, coolant: 52, cryo: 62, lab: 58, blackout: 27, assembly: 35, foundry: 30, server: 46, lattice: 50, singularity: 25, egress: 41, seal: 33, secret: 54 }
-    return pitches[zone] ?? 34
-  }
-  private musicStep(intensity: number, time: number): void {
-    this.beat++
-    const scale = [0, 3, 5, 7, 10, 12, 15, 17], note = scale[(this.beat * 3 + Math.floor(time / 7)) % scale.length]
-    const root = 55 * Math.pow(2, note / 12)
-    this.tone(this.beat % 4 === 0 ? 42 : root, this.beat % 4 === 0 ? .19 : .28, this.beat % 4 === 0 ? 'sawtooth' : 'triangle', this.beat % 4 === 0 ? .19 : .07 + intensity * .1, this.kit?.music)
-    if (intensity > .25 && this.beat % 2 === 0) this.tone(root * 2, .08, 'square', .045 + intensity * .045, this.kit?.music)
+      const spatial = panner(context), filter = context.createBiquadFilter(), wet = context.createGain()
+      spatial.positionX.value = p.x
+      spatial.positionY.value = p.y
+      spatial.positionZ.value = p.z
+      filter.type = 'lowpass'; filter.frequency.value = blocked ? 605 : 18000
+      wet.gain.value = this.echo * (blocked ? 1.15 : 1)
+      filter.connect(spatial); spatial.connect(sink); spatial.connect(wet); wet.connect(kit.reverb)
+      if (blocked) {
+        const muffled = context.createGain()
+        muffled.gain.value = .55
+        spatial.disconnect(sink)
+        spatial.connect(muffled); muffled.connect(sink)
+        cleanup = () => muffled.disconnect()
+      }
+      sink = filter
+      const disconnect = cleanup
+      cleanup = () => { filter.disconnect(); spatial.disconnect(); wet.disconnect(); disconnect() }
+    }
+    let remaining = layers.length
+    this.voices += remaining
+    for (const layer of layers) {
+      const t = now + layer.delay, finish = t + layer.seconds
+      const gain = context.createGain()
+      gain.gain.setValueAtTime(floor, t)
+      gain.gain.exponentialRampToValueAtTime(Math.max(floor, layer.peak), t + layer.attack)
+      gain.gain.exponentialRampToValueAtTime(floor, finish)
+      gain.connect(sink)
+      let source: AudioScheduledSourceNode
+      let filter: BiquadFilterNode | undefined
+      if (layer.wave) {
+        const oscillator = context.createOscillator()
+        oscillator.type = layer.wave
+        oscillator.frequency.setValueAtTime(layer.pitch, t)
+        oscillator.frequency.exponentialRampToValueAtTime(layer.end, finish)
+        oscillator.connect(gain)
+        source = oscillator
+        oscillator.start(t)
+      } else {
+        const player = context.createBufferSource()
+        player.buffer = kit.noise
+        filter = context.createBiquadFilter()
+        filter.type = 'bandpass'; filter.Q.value = .62
+        filter.frequency.setValueAtTime(layer.pitch, t)
+        filter.frequency.exponentialRampToValueAtTime(layer.end, finish)
+        player.connect(filter); filter.connect(gain)
+        source = player
+        player.start(t, (this.voices % 37) * .017)
+      }
+      source.onended = () => {
+        source.disconnect(); filter?.disconnect(); gain.disconnect()
+        this.voices--
+        if (--remaining === 0) cleanup()
+      }
+      source.stop(finish + .025)
+    }
   }
 }

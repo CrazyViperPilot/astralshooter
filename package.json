@@ -1,31 +1,21 @@
 {
   "name": "astralshooter",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs",
-    "test": "tests"
-  },
+  "description": "Deutschsprachiger 6DOF-Shooter mit sechs Missionen und 3D-Level-Editor",
   "scripts": {
     "test": "vitest run tests/unit",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test:e2e": "playwright test",
-    "validate-levels": "tsx tools/validate.ts"
+    "validate-levels": "tsx tools/validate.ts",
+    "test:campaign": "tsx tools/pilot.ts"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/CrazyViperPilot/astralshooter.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "type": "module",
-  "bugs": {
-    "url": "https://github.com/CrazyViperPilot/astralshooter/issues"
-  },
   "homepage": "https://github.com/CrazyViperPilot/astralshooter#readme",
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",
@@ -42,5 +32,6 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
-  }
+  },
+  "private": true
 }

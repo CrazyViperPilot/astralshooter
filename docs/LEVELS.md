@@ -1,0 +1,33 @@
+# Level erstellen
+
+Starte das Projekt mit `npm run dev` und öffne `/editor.html`. Mit **Laden** öffnest du ein registriertes Kampagnenlevel, etwa den [Verlorenen Außenposten](../public/levels/outpost.json). **Neues Level** beginnt mit einer Andockstation und einem Ausgang. Speichere Änderungen als JSON-Export. Die Datei lässt sich später im Editor wieder importieren.
+
+## Editor
+
+1. **Daten** öffnet ID, Name, Beschreibung, Umgebungsthema, Nachfolger und optionale Fluchtzeit.
+2. Unter **Räume** platzierst du Räume, änderst Koordinaten und Abmessungen, drehst sie in 90-Grad-Schritten und wählst Material, Lichtfarbe, Dekor und Klangzone aus. Eine Vierteldrehung tauscht X- und Z-Ausdehnung. Objekte und Gegner haben eigene Weltkoordinaten.
+3. **Korridore** verbindet zwei Räume. Wähle die beiden Enden und einen Türtyp. Bei roten oder blauen Türen platzierst du eine passende Zugangskarte unter **Objekte**. Geheimtüren sind mit **F** bedienbar.
+4. Über **Objekte** platzierst du Vorräte, Maschinen, Schlüsselkarten, Kontrollpunkte, einen Ausgang und andere Requisiten. Gegner bekommen Typ, Spawnposition und bei Bedarf eine Mindestschwierigkeit. Ein Text unter **Missionsziel** macht Aktivierung respektive Zerstörung zum Pflichtziel.
+5. Lege unter **Start** die Spielerposition fest. Das Schiff blickt beim Start entlang der negativen Z-Achse.
+6. Speichere bearbeitete Eigenschaften mit **Übernehmen**. Ziehen in der Vorschau dreht die Ansicht. Ziehen mit der rechten Maustaste verschiebt die Ansicht. **Fokus** zentriert die Auswahl und **Gesamt** zeigt die Karte. Bei aktivem Snapping runden Koordinatenänderungen auf die gewählte Schrittweite. Die Verlaufsschaltflächen im Werkzeugbereich oder **Strg+Z** und **Strg+Umschalt+Z** verwalten den Verlauf.
+7. **Validieren** listet Struktur- und Spielfehler. **Testspielen** startet die aktuelle Karte in einem neuen Tab. **JSON exportieren** speichert auch Zwischenstände, die du anschließend wieder importieren kannst.
+
+## Format und Einbindung
+
+Das [JSON-Schema](../public/levels/level.schema.json) dokumentiert Formatversion 1. Die Engine verwendet dasselbe Format für Kampagne und Testflug.
+
+| Feld | Bedeutung |
+| --- | --- |
+| `id`, `name`, `description`, `version` | Kennung aus Kleinbuchstaben, Ziffern, Bindestrichen oder Unterstrichen, Anzeigename, Beschreibung und Formatversion |
+| `theme` | Palette von 0 bis 5 für Außenposten, Förderanlage, Schmelzkern, Kryostation, Drohnennest und Singularität |
+| `start` | Spielerstart als `[x,y,z]`, Y zeigt nach oben |
+| `rooms` | Räume mit Weltmittelpunkt `at` und vollen Weltmaßen `size`, visueller Drehung `rotation`, Materialindex 0–19, Lichtfarbe, Dekor, Soundzone und optionalem `secret` |
+| `links` | Zwei Raum-IDs, aus denen das Spiel einen Tunnel, bei Bedarf eine Tür und den Navigationsübergang erzeugt |
+| `items` | Interaktive Objekte und Auslöser, darunter Schlüsselkarten, Maschinen, Fabriken, Wärmequellen, Kontrollpunkte und Ausgang |
+| `enemies` | Gegnertyp und Spawnposition, optional mit Mindestschwierigkeit und Missionsziel |
+| `next` | ID des nächsten Levels oder `null` für das Ende |
+| `escape` | Optionale Frist in Sekunden ab Abschluss aller Missionsziele |
+
+Ein Tunnel hat einen Querschnitt von 8 × 8. Seine Raumzentren müssen in zwei Koordinaten übereinstimmen und sich in der dritten unterscheiden. Die Tür sitzt mittig zwischen den Raumwänden. Mit `red` und `blue` öffnet die passende Berechtigung die Tür, mit `auto` die Annäherung. `secret` reagiert auf Bedienung und `mission` auf erledigte Pflichtziele. Für Pflichtziele eignen sich Terminals und Maschinen zur Bedienung sowie zerstörbare Fabriken, Fässer und Gegner. Ein Ausgang löst den Übergang erst nach Erfüllung der Pflichtziele aus.
+
+Speichere dein Level als `public/levels/<id>.json`. Trage die ID in [registry.json](../public/levels/registry.json) ein und setze für einen Kampagnenübergang bei Bedarf das `next`-Feld des Vorgängers. `npm run validate-levels` prüft alle registrierten Dateien einschließlich Dateinamen, Zielreferenzen, zyklischen Übergängen, Verbindungen und Erreichbarkeit. Danach lädt das Spiel die Karte über die Levelauswahl.

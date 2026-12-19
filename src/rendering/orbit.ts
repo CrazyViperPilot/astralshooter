@@ -56,7 +56,7 @@ export class Orbit{
  scene=new T.Scene()
  camera=new T.PerspectiveCamera(36,1,.1,180)
  craft=ship()
- sky=new T.WebGLRenderTarget(1920,1080,{type:T.HalfFloatType})
+ sky=new T.WebGLRenderTarget(1440,810,{type:T.HalfFloatType})
  rocks=new T.Group()
  constructor(renderer:T.WebGLRenderer){
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({vertexShader:'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:sky}))
@@ -79,7 +79,7 @@ export class Orbit{
  for(let i=0;i<135;i++){
  const m=new T.Mesh(rock,mat),x=(rnd()-.5)*60
  m.position.set(x,(rnd()-.5)*10+9-x*.39,-32-rnd()*21)
- const size=.055+1.1*Math.pow(rnd(),6)
+ const size=.055+0.81*Math.pow(rnd(),6)
  m.scale.set(size,.63*size,.73*size);m.rotation.set(rnd()*6,rnd()*6,rnd()*6);this.rocks.add(m)
  }
  }

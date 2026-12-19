@@ -2,7 +2,13 @@
 
 ## Audio
 
-`Sound` erzeugt Musik, Raumklang und Effekte vollständig mit der Web Audio API; es werden keine externen Audiodateien geladen. `start()` muss nach einer Nutzeraktion aufgerufen werden, damit Browser-Autoplay-Regeln eingehalten werden. `configure()` übernimmt die separaten Gesamt-, Musik-, Effekt- und Umgebungslautstärken. `update()` verarbeitet neue `State.events` genau einmal, folgt der Schiffsposition und -ausrichtung und passt Musikdichte sowie Raumton laufend an. Räumliche Ereignisse verwenden HRTF-Panning und Distanzabfall; ein Raumhindernis filtert den Direktschall. Die Synthese nutzt kurze Oszillator- und Filterhüllkurven für Waffen, Einschläge, Explosionen, Warnungen und Interaktionen. Der adaptive, eigens erzeugte Synth-Score verdichtet sich bei Gegnern, Bossen oder kritischem Rumpf.
+`Sound` erzeugt Musik, Raumklang und Effekte mit Oszillatoren und synthetischen Rauschsignalen der Web Audio API. `start()` aktiviert den Audiokontext nach einer Nutzeraktion. `configure()` setzt getrennte Regler für Musik, Effekte, Umgebung und Gesamtlautstärke. Ein Dynamikkompressor am Ausgang begrenzt Spitzen, wenn mehrere Effekte zusammenfallen. `pause()` blendet Musik, Antrieb und Raumton aus und lässt Menüinteraktionen hörbar.
+
+Räumliche Klänge verwenden HRTF und werden mit der Entfernung leiser. Wände und geschlossene Türen dämpfen den Direktschall. Ein synthetischer Faltungshall verlängert die Nachwirkung räumlicher Effekte in größeren Hallen. Der Grundton und die Filterung der Umgebung folgen der Soundzone, etwa dem Reaktor, einem vertikalen Schacht oder dem Kryolabor.
+
+Die zehn Waffen haben jeweils eigene Klanghüllkurven. Raketen erhalten einen bewegten Antriebsklang. Der Schiffsantrieb reagiert auf Geschwindigkeit und Boost, während die Fusionsladung einen ansteigenden Ton steuert. Gegnerbewegungen, Lasertreffer, Metalleinschläge, Maschinen, Schilde und Explosionen haben eigene Klangmuster. Warnsignale melden kritische Schiffsstruktur und den Ablauf der Evakuierungszeit.
+
+Der Synthesizer erzeugt in Echtzeit tiefe Flächen, Basssequenzen und metallische Percussion. Nahe aktive Gegner mit Sichtlinie erhöhen Tempo und Rhythmusdichte. Bosskämpfe fügen tiefe Akzente hinzu. Während der Erkundung bleiben Flächen und eine zurückhaltende Sequenz hörbar.
 
 ## Karte
 

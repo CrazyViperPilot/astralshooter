@@ -1,2 +1,4 @@
 Phase 0 • Leeres GitHub-Repository lokal geklont, Vite und TypeScript eingerichtet. Chromium vorhanden.
 Schnittstellen umgesetzt. Das Hauptmenü mit eigenem Schiff und Orbit-Hintergrund wurde in Chromium bei 1366 × 768 geprüft. Simulation, Audio und Leveldaten werden integriert. Die Freigabe für Quellcode, Build und ZIP-Archive im öffentlichen Repo auf main liegt vor.
+Phasen 1–6 • Sechs Level mit 93 Räumen geladen, Simulation und Darstellung verbunden, deutscher Editor implementiert. Fünf manuelle Speicherplätze mit JSON-Transfer, Kontrollpunkte, Karte und lokale Einstellungen sind eingebunden. Die Flugroute an langen Tunneln mit Automatikschott wurde korrigiert und mit einem Regressionstest abgesichert.
+Phase 7 • Produktionsbuild erstellt. Browserprüfung des Editors bestanden. Der automatisierte Pilot hat die ersten beiden Stationen abgeschlossen. Weitere Prüfungen laufen.

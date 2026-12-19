@@ -1,5 +1,7 @@
-import { DoubleSide, Group, MeshStandardMaterial, TorusGeometry } from 'three'
+import { Group, TorusGeometry } from 'three'
 import { bake, box, footprint, glow, loft, mesh, metal, plate, rod, tube } from './kit'
+import { exhaustPlumes } from './exhaust'
+import { canopyGlass } from './glass'
 
 type Point = [number, number, number]
 
@@ -15,7 +17,7 @@ export function ship() {
   const orange = metal(0xc8511c, .43, .47)
   const lettering = metal(0xb9c7ca, .23, .62)
   const ceramic = metal(0x202c34, .27, .59)
-  const canopy = new MeshStandardMaterial({ color: 0x103842, metalness: .52, roughness: .16, flatShading: true, emissive: 0x061d25, emissiveIntensity: .35 })
+  const canopy = canopyGlass()
   const glassEdge = metal(0x2d6872, .54, .24)
   const cyan = glow(0x17c8fc, 3.2)
   const ice = glow(0xa6f4ff, 3.8)
@@ -44,6 +46,26 @@ export function ship() {
   plate(result, ceramic, [[-.46, .527, -3.2], [-.55, .599, -2.41], [.53, .599, -2.41], [.47, .527, -3.2]], .012)
   for (let i = 0; i < 5; i++) box(result, steel, -.34 + .17 * i, .553, -2.96, .075, .027, .25).rotation.x = -.105
   for (const x of [-.40, .40]) box(result, ice, x, .608, -2.52, .059, .019, .13)
+  for (const side of [-1, 1]) {
+    const p = (x: number) => x * side
+    footprint(result, pearl, side, [[.16,.272,-4.59],[.21,.383,-4.00],
+      [.44,.391,-3.96],[.51,.340,-4.25],[.38,.276,-4.57]], .013, graphite)
+    footprint(result, ceramic, side, [[.20,.365,-4.11],[.23,.391,-3.95],
+      [.44,.394,-3.94],[.43,.373,-4.06]], .009)
+    box(result, steel, p(.314), .389, -3.987, .158, .016, .029).rotation.x = -.17
+    rod(result, graphite, [p(.34),.211,-5.00],[p(.48),.316,-4.37],.009)
+    rod(result, sideArmor, [p(.33),.494,-3.38],[p(.56),.522,-3.01],.010)
+    rod(result, graphite, [p(.62),.498,-3.13],[p(.76),.555,-2.61],.012)
+    const sideHatch = new Group()
+    sideHatch.position.set(p(.804), .135, -3.42)
+    sideHatch.rotation.y = Math.PI / 2 * side
+    sideHatch.rotation.x = side * -.14
+    result.add(sideHatch)
+    box(sideHatch, graphite, 0,0,0,.45,.116,.053)
+    box(sideHatch, sideArmor, 0,.012,.028,.34,.070,.022)
+    for (let i=0;i<4;i++) box(sideHatch, orange, .022+i*.060,-.008,.041,.031,.019,.012).rotation.z = -.53
+    box(sideHatch, steel, -.139,.012,.042,.030,.038,.014)
+  }
 
   loft(result, black, [
     [-2.72, .35, .59, .40], [-1.99, .78, .97, .44], [-.91, .93, 1.53, .44],
@@ -107,6 +129,23 @@ export function ship() {
     loft(nacelle, white, [[.31, .64, .56, -.09], [1.04, .76, .70, -.17],
       [2.20, .79, .76, -.20], [3.30, .79, .62, -.33], [3.79, .63, .48, -.35]])
     loft(nacelle, sideArmor, [[-.47, .63, -.23, -.45], [1.41, .80, -.263, -.73], [2.96, .82, -.28, -.75], [3.90, .62, -.36, -.61]])
+    footprint(nacelle, graphite, side, [[.019,.447,-1.85],[.065,.522,-1.34],[.24,.533,-1.28],
+      [.335,.512,-1.56],[.196,.470,-1.75]], .016)
+    footprint(nacelle, sideArmor, side, [[.040,.449,-1.85],[.080,.492,-1.67],[.246,.501,-1.61],[.192,.474,-1.74]], .012)
+    for (let i=0;i<5;i++) {
+      const rail = box(nacelle, i === 4 ? ice : steel, put(.19 - i*.009), .497 + i*.006, -1.60 + i*.052, .155 + i*.006, .016, .025)
+      rail.rotation.y = side * .19
+      rail.rotation.x = -.092
+    }
+    footprint(nacelle, orange, side, [[-.29,.54,-1.2],[-.32,.56,-.92],[-.18,.562,-.91],[-.145,.542,-1.18]], .008)
+    rod(nacelle, graphite, [put(.24),.426,-1.996],[put(.33),.504,-1.649],.011)
+    rod(nacelle, graphite, [put(.33),.504,-1.649],[put(.40),.525,-1.28],.011)
+    rod(nacelle, sideArmor, [put(.34),.569,-.59],[put(.32),.553,-.13],.010)
+    rod(nacelle, sideArmor, [put(.35),.638,.72],[put(.34),.688,1.016],.012)
+    for (const z of [-1.01,-.78,-.52]) {
+      const crease = box(nacelle, graphite, put(.51), .248, z, .026,.10,.118)
+      crease.rotation.y = -side * .19
+    }
     tube(nacelle, steel, 0, -.025, 3.88, .64, .66, .48, 12)
     tube(nacelle, graphite, 0, -.025, 4.12, .67, .56, .42, 12, true)
     tube(nacelle, black, 0, -.025, 4.245, .50, .47, .13, 12)
@@ -144,6 +183,25 @@ export function ship() {
     loft(fin, orange, [[.23, .108, 1.698, 1.31], [.45, .112, 1.894, 1.427], [.96, .099, 1.56, 1.148], [1.12, .089, 1.459, 1.071]], .70)
     rod(fin, graphite, [put(.096), 1.18, .4], [put(.091), 1.02, 1.04], .022)
     box(fin, ice, put(.087), 1.531, .78, .026, .035, .28).rotation.x = .55
+    rod(fin, graphite, [put(.097),.28,-.45],[put(.108),.57,.14],.009)
+    rod(fin, graphite, [put(.108),.57,.14],[put(.104),.63,1.00],.009)
+    rod(fin, steel, [put(.101),.241,-.32],[put(.104),.435,.02],.011)
+    const placard = new Group()
+    placard.position.set(put(.112),.688,.54)
+    placard.rotation.y = side * Math.PI / 2
+    fin.add(placard)
+    box(placard, sideArmor, -.067,.102,.008,.47,.216,.012)
+    box(placard, pearl, -.067,.102,.017,.444,.195,.01)
+    const code = [
+      [-.194,.164,.099,.021],[-.239,.124,.019,.073],[-.148,.124,.019,.073],
+      [-.239,.071,.019,.060],[-.148,.071,.019,.060],[-.194,.043,.099,.021],
+      [-.031,.164,.102,.021],[-.011,.092,.019,.135],
+    ]
+    for (const [x,y,w,h] of code) {
+      const glyph = box(placard, ceramic, x,y,.024,w,h,.009)
+      if (x === -.011) glyph.rotation.z = -.29
+    }
+    for (let i=0;i<3;i++) box(placard, orange, .062+i*.036,.055,.025,.02,.113,.008).rotation.z = -.32
 
     const gun = new Group()
     gun.position.set(put(4.44), -.25, .30)
@@ -210,6 +268,7 @@ export function ship() {
   rod(ant, graphite, [0, 0, 0], [-.046, .36, .22], .034)
   rod(ant, steel, [-.046, .36, .22], [-.11, .68, .51], .014)
   box(ant, red, -.11, .68, .51, .039, .038, .046)
-  canopy.side = DoubleSide
-  return bake(result)
+  bake(result)
+  exhaustPlumes(result)
+  return result
 }
