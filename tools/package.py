@@ -14,6 +14,7 @@ def git(*args):
 
 
 def package(tree, name, required):
+    tree = git("rev-parse", tree).decode().strip()
     data = git("archive", "--format=zip", "--prefix=" + PREFIX, tree)
     with ZipFile(BytesIO(data)) as archive:
         files = {path[len(PREFIX):] for path in archive.namelist()

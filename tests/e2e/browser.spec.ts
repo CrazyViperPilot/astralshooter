@@ -77,6 +77,7 @@ if (pilotSaves) {
     await click('import')
     await (await chooser).setFiles(pilotSaves + '/singularity.json')
     await expect(page.locator('h2')).toHaveText('Kampagne abgeschlossen', { timeout: 120_000 })
+    await expect.poll(() => page.evaluate(() => document.pointerLockElement === null)).toBe(true)
     await click('credits')
     await expect(page.locator('h2')).toHaveText('Abspann')
     expect(await page.evaluate(() => localStorage.getItem('astral.1.completed'))).toBe('1')

@@ -511,6 +511,8 @@ window.addEventListener('blur', () => {
   if (screen === 'flight') pause()
 })
 document.addEventListener('pointerlockchange', () => {
+  // A browser may grant a pending request after the mission has ended.
+  if (document.pointerLockElement === canvas && screen !== 'flight') document.exitPointerLock()
   if (!document.pointerLockElement && screen === 'flight') pause()
 })
 window.addEventListener('resize', () => {

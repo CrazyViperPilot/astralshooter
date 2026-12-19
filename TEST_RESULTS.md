@@ -1,1 +1,94 @@
-Noch keine Testdurchläufe.
+# Testbericht für Astralshooter 1.0
+
+**Prüfstand vom 19. Dezember 2026** · Auslieferungskandidat. Offene Nachweise stehen unten und in [BUGS.md](BUGS.md). Die Ergebnisse beziehen sich auf die jeweils beschriebenen Testbedingungen.
+
+## Reproduzierbarkeit
+
+Linux Debian 13 mit zwei virtuellen CPUs, Node.js 24.22.3, Three.js 0.187.0, Vite 8 und Vitest 5. Chromium 156.0.8078.79 lief mit ANGLE und Vulkan SwiftShader. Playwright-Firefox 162.0.1 lief mit Software-GL in einem virtuellen X11-Display. Keiner der beiden Browser nutzte eine dedizierte Spiele-GPU.
+
+```sh
+npm ci
+npm run validate-levels
+npm run test
+npm run build
+npm run test:campaign
+npm run test:e2e
+npm run screenshots
+npm run test:performance
+```
+
+Die [Startanleitung](README.md) beschreibt die Browserinstallation. Für den zusätzlichen Endtest in einer POSIX-Shell nach der Installation die folgenden Befehle verwenden. Der Pilot speichert kurz vor dem Ausgang jeder Mission den tatsächlich erreichten Zustand.
+
+```sh
+export PILOT_SAVE_DIR="$PWD/test-results-pilot"
+npm run test:campaign
+npm run test:e2e
+npx playwright install firefox
+TEST_BROWSER=firefox npm run test:e2e -- --headed
+```
+
+Für Firefox unter Linux ohne grafische Sitzung kann `xvfb-run -a` vor den npm-Aufruf gesetzt werden. Im reinen Headless-Modus stellte Firefox hier keinen WebGL-2-Kontext bereit. `PLAYABLE_URL=http://127.0.0.1:3000` richtet die Tests auf einen bereits gestarteten entpackten Build.
+
+## Automatisierte Prüfungen
+
+| Prüfung | Beobachtung |
+| --- | --- |
+| Level-Validator | 6/6 gültig. 15, 15, 15, 15, 16 und 17 Räume. 95 fest eingetragene Gegnerpositionen vor Schwierigkeitsfilter und Nachschub. |
+| Vitest | 47/47 in fünf Dateien. Davon 23 für Kampf und KI, 13 für Flug und Missionsablauf, fünf für Leveldaten, vier für Speicherstand und Übergänge, zwei für Eingaben. |
+| TypeScript und Vite | `tsc --noEmit` und beide Build-Einstiege erfolgreich. |
+| Spiel im Browser | Kampagnenstart, Umbelegung und erneutes Laden der Seite, Waffenwechsel, Automap, Pause, manuelles Speichern und Laden sowie Qualitätseinstellung geprüft. |
+| Editor | Förderanlage importiert, Raum hinzugefügt, Änderung rückgängig gemacht, Wiederholen verfügbar. Export als JSON mit dem Original verglichen. Separater Testflug aus dem Editor. |
+| Web Audio | Chromium-Smoke-Test nach Nutzeraktion mit zehn Waffen, Antrieb, Musik und Pause. Die interne Kampfintensität stieg im Bosskontakt bis ca. 0,71 und sank danach auf ca. 0,05. Kein Hörtest mit Kopfhörern. |
+| Eingaben | Sechs lokale Achsen und Quaternion-Norm, Boost und Abbremsen, Tastenwechsel, Mausdelta und simulierte Controller-Eingaben. |
+| Physik und Missionslogik | Wanddurchdringung bei hohem Tempo, Gleitbewegung, Sichtlinien und Durchflug, Schlüsselkarten, Geheimtür, einmalige Bergung, kontrollierter Tod bei Zeitablauf und erneuter Versuch ab Kontrollpunkt. |
+| Kampfsystem | Alle zehn Waffen einschließlich Ladung, Munition, Minen, Ionenkette, Explosionen hinter Türen, Schild und Hülle, Wahrnehmung, Angriffe und beide Phasenwechsel aller drei Bosse. |
+
+## Durchspielen
+
+Drei vollständige, erfolgreiche Simulationsläufe auf **Einsteiger** mit dem überarbeiteten Piloten. Die Tabelle zeigt den letzten Lauf. Der Pilot kennt Ziele, Gegnerpositionen und Navigationsgraph und liefert reguläre Eingaben an die 90-Hz-Simulation. Er benutzt weder Unverwundbarkeit noch Teleportation. Die Kampagnenübergänge übernehmen Ausrüstung und Punkte. Es handelt sich um Simulationszeit, nicht um gemessene Erstspielzeit eines Menschen.
+
+| Station | Sekunden, gerundet | Abschüsse | Hülle | Schild | Offene Ziele |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Außenposten | 107 | 8 | 100 | 94 | 0 |
+| Förderanlage | 113 | 11 | 100 | 79 | 0 |
+| Schmelzkern | 130 | 10 | 100 | 53 | 0 |
+| Kryostation | 164 | 13 | 100 | 100 | 0 |
+| Drohnennest | 176 | 20 | 50 | 0 | 0 |
+| Singularität | 147 | 13 | 100 | 51 | 0 |
+
+Rund 14 Minuten für den direkten Weg. Die Gesamtdauer von 60 bis 120 Minuten für neue Spieler bleibt **UNVERIFIED**. Der Test misst keinen Umweg zu optionalen Räumen. Er prüft keine perfekte Abschlussquote bei allen Schwierigkeitsgraden. Ein früher Versuch verfehlte den Ausgang beim Zeitlimit. Der Pilot nutzt jetzt den Nachbrenner in der Flucht. Das Zeitfenster bleibt bei 52 Sekunden.
+
+## Bildprüfung
+
+Die erste Serie zeigte beim schnellen Levelwechsel kurz das Ziel der vorigen Mission. Nach Korrektur des HUD-Zustands, der Cockpitposition und der Sichtbarkeit folgte eine weitere Bildserie. Verglichen wurden Lesbarkeit, Kontrast, Lichtfarben, Türöffnungen und sichtbare Geometrie im laufenden Chromium bei 1280 × 720. Der letzte Aufruf von `npm run screenshots` endete ohne protokollierte Konsolen-, Seiten- oder HTTP-Fehler.
+
+| Aufnahme | Prüfschwerpunkt |
+| --- | --- |
+| [Hauptmenü](docs/images/menu.jpg) | Schrift, Schaltflächen, Schiff und Planet |
+| [Außenposten](docs/images/outpost.jpg) | Einstiegshinweise, Sicht über die Konsole, Beschilderung |
+| [Förderanlage](docs/images/mine.jpg) | Vertikaler Schacht, Neigung und Lichtführung |
+| [Schmelzkern](docs/images/smelter.jpg) | Gegner vor warmer Maschinenbeleuchtung |
+| [Kryostation](docs/images/cryo.jpg) | Kaltes Licht und Lesbarkeit dunkler Flächen |
+| [Drohnennest](docs/images/hive.jpg) | Königin und Maschinenkonturen im grünen Licht |
+| [Singularität](docs/images/singularity.jpg) | Kern und Phasenanzeige im Gefecht |
+| [Editor](docs/images/editor.jpg) | Raumübersicht, Werkzeugleiste und Eigenschaften |
+
+`tools/screens.mjs` setzt für die Vergleichsbilder definierte Kamerapositionen und im Bossraum einen Ioneneffekt über das normale Ereignissystem. Diese inszenierten Aufnahmen dokumentieren die Darstellung. Die Nachweise für den Missionsabschluss stammen aus den getrennten Spieltests.
+
+## Messung und Ressourcen
+
+`npm run test:performance`, Entwicklungsbuild im Außenposten, 1280 × 720 CSS-Pixel, niedrige Qualität mit Faktor 0,6 und 768 × 432 Renderpixeln. Über zwölf Bildintervalle nach dem Anlauf ergaben sich **0,64 FPS** und **1.562 ms je Bild** auf SwiftShader. Im erfassten Bild wurden 91 Zeichenaufrufe und 22.902 Dreiecke ausgegeben. In dieser Umgebung ist der Flug in Echtzeit zu langsam.
+
+| Abschnitt | Geometrien | Texturen |
+| --- | ---: | ---: |
+| Außenposten | 91 | 14 |
+| Förderanlage | 103 | 14 |
+| Außenposten aus Spielstand | 91 | 14 |
+| Erneut laden | 91 | 14 |
+| Nach Explosionen, Tod und erneutem Start | 91 | 14 |
+
+80 gleichzeitige Explosionsereignisse ergaben 720 aktive Partikel. Die Zähler von `renderer.info.memory` kehrten zum Ausgangswert zurück. Dabei wurde der Tod gezielt ausgelöst. Die Messung erfasst weder den gesamten JavaScript-Heap noch Treiberspeicher. Ein Langzeitleck lässt sich damit nicht ausschließen.
+
+## Offene Nachweise
+
+**UNVERIFIED** bleiben 60 FPS bei 1920 × 1080 auf Hoch, 30 FPS auf schwächerer Hardware, mehrstündiger Echtzeitbetrieb, die Spielzeit neuer Spieler, die räumliche Wiedergabe über Kopfhörer, physische Controller sowie separate Tests in Google Chrome, Edge und Safari. Die [Abnahmeliste](PROJECT.md#24-definition-of-done) unterscheidet diese Nachweise vom getesteten Funktionsumfang.
