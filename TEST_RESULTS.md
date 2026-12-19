@@ -1,5 +1,9 @@
 # Testbericht für Astralshooter 1.0
 
+## Stufenlose VR-Steuerung
+
+54 Unit-Tests und der simulierte WebXR-Flug bestanden. Die Achsentests prüfen geringe, mittlere und volle Auslenkung, gehaltenen Stick und Richtungswechsel mit und ohne Komfortmodus. Der Praxistest der geänderten Steuerung auf der Quest steht aus.
+
 ## Aktuelle Gegnergröße
 
 Modelle und Trefferflächen sind halb so groß wie in der WebXR-Erstfassung, maximal vierfach gegenüber der ursprünglichen Größe. 53 Tests und sechs Pilotmissionen bestanden. Der neue Test prüft die Geometrie aller elf Modelle in Grundpose und die Bewegung ihrer Flugradien entlang der Mitte eines vertikalen 8-m-Schachts. Frühere Vergleichsbilder zeigen den jeweiligen damaligen Stand.

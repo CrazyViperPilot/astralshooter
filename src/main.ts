@@ -86,7 +86,7 @@ function vrPanel() {
     'WebXR  /  Meta Quest 3',
     'VR starten',
     '<p>Im Sitzen spielen. Beide Controller einschalten und geradeaus schauen. Linken Stick drücken für Pause. Bei Unwohlsein sofort beenden.</p>' +
-      '<label class="setting">Komfort · Drehschritte und sanfteres Rollen<input id="comfort" type="checkbox" ' +
+      '<label class="setting">Komfort · Sanfteres Drehen und Rollen<input id="comfort" type="checkbox" ' +
       (comfort ? 'checked' : '') +
       '></label>' +
       (view

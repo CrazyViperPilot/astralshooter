@@ -32,16 +32,16 @@ it('ordnet Hand, Achsen und Abzüge unabhängig von der Reihenfolge zu', () => {
   expect(sample(false).input.pitch).toBeGreaterThan(0)
   expect(touch.read([], 1 / 90, true).connected).toBe(false)
 })
-it('führt einen Drehschritt pro Ausschlag aus und unterstützt stufenloses Gieren', () => {
+it.each([true, false])('dreht beide Achsen stufenlos und gleich schnell bei Komfort %s', (comfort) => {
   const { right, sample } = pads()
-  right.axes[2] = 1
-  expect(sample().input.yaw).toBeCloseTo(Math.PI / 8)
-  expect(sample().input.yaw).toBe(0)
-  right.axes[2] = 0.05
-  sample()
-  right.axes[2] = -1
-  expect(sample().input.yaw).toBeCloseTo(-Math.PI / 8)
-  expect(sample(false).input.yaw).toBeCloseTo(-0.02)
+  for (const x of [0.05, 0.3, 0.7, 1, 1, -1, -1, -0.5, 0]) {
+    right.axes[2] = x
+    right.axes[3] = -x
+    const { yaw, pitch } = sample(comfort).input
+    expect(yaw).toBeCloseTo(pitch, 9)
+    const amount = Math.sign(x) * Math.max(0, Math.abs(x) - 0.16) / 0.84
+    expect(yaw).toBeCloseTo(amount * (comfort ? 0.88 : 1.55) / 90, 9)
+  }
 })
 it('schaltet Pause, Interaktion und Waffen einmal pro Tastendruck', () => {
   const { left, right, sample } = pads()

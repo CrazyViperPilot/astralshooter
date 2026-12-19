@@ -11,3 +11,4 @@ Gegnergröße • Modelle und Trefferkugeln skalieren gemeinsam auf bis zu 8×. 
 
 WebXR • Immersive Sitzung über Three.js, schiffsfester Pilotensitz, getrennte Kopfkamera, Touch-Steuerung, Pausenkarte, Komfortmodus und lokale Speicherstände integriert. Die Hardwareabnahme steht aus.
 Gegner und Trefferflächen in jeder Entfernung und im Schacht gegenüber der WebXR-Erstfassung halbiert. Navigation unverändert. Alle elf Typen im vertikalen Schacht geprüft.
+Quest-Steuerung • Rechter Stick auf beiden Achsen stufenlos. Komfortmodus verlangsamt beide Achsen identisch. 54 Unit-Tests und simulierter WebXR-Flug bestanden.

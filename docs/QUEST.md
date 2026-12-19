@@ -37,7 +37,7 @@ Der Kopf steuert die Blickrichtung. Das Schiff und seine Waffen folgen dem recht
 | Rechten Stick drücken | Karte der besuchten Räume öffnen oder schließen |
 | Linker Stick seitlich | Karte drehen |
 
-Der Komfortmodus dreht das Schiff horizontal in Schritten von 22,5 Grad. Den Stick für den nächsten Schritt kurz zur Mitte zurückführen. Rollen und Nicken sind verlangsamt. Ohne Komfortmodus sind horizontale Drehungen stufenlos. Die Kamera wackelt in VR bei Treffern nicht. Der Flugassistent und das Cockpit sind immer aktiv. Bei fehlendem Tracking, unterbrochener Sichtbarkeit oder fehlenden Controllern pausiert der Flug. Zum Fortsetzen beide Controller aktivieren und A drücken.
+Beide Achsen des rechten Sticks drehen stufenlos. Je weiter du den Stick auslenkst, desto schneller dreht sich das Schiff. Der Komfortmodus verlangsamt beide Achsen und das Rollen. Die Kamera wackelt in VR bei Treffern nicht. Der Flugassistent und das Cockpit sind immer aktiv. Bei fehlendem Tracking, unterbrochener Sichtbarkeit oder fehlenden Controllern pausiert der Flug. Zum Fortsetzen beide Controller aktivieren und A drücken.
 
 ## Speichern und Leistung
 
