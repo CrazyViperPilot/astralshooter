@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Astralshooter · Leveldaten V1",
+  "description": "Die Strukturprüfung wird durch die Spielwelt-, Verbindungs- und Erreichbarkeitsprüfung in src/levels/index.ts ergänzt.",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "description": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "theme": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "start": {
+      "$ref": "#/$defs/xyz"
+    },
+    "rooms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/room"
+      }
+    },
+    "links": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "enemies": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "$ref": "#/$defs/enemy"
+      }
+    },
+    "next": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "escape": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "name",
+    "description",
+    "theme",
+    "start",
+    "rooms",
+    "links",
+    "items",
+    "enemies",
+    "next"
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
+    "xyz": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "room": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "at": {
+          "$ref": "#/$defs/xyz"
+        },
+        "size": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number",
+            "minimum": 8
+          }
+        },
+        "rotation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "material": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 19
+        },
+        "light": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "decor": {
+          "enum": [
+            "dock",
+            "transit",
+            "storage",
+            "reactor",
+            "antenna",
+            "workshop",
+            "shaft",
+            "excavator",
+            "conveyor",
+            "smelter",
+            "turbine",
+            "coolant",
+            "cryo",
+            "lab",
+            "blackout",
+            "assembly",
+            "foundry",
+            "server",
+            "lattice",
+            "singularity",
+            "egress",
+            "seal",
+            "secret"
+          ]
+        },
+        "sound": {
+          "enum": [
+            "dock",
+            "transit",
+            "storage",
+            "reactor",
+            "antenna",
+            "workshop",
+            "shaft",
+            "excavator",
+            "conveyor",
+            "smelter",
+            "turbine",
+            "coolant",
+            "cryo",
+            "lab",
+            "blackout",
+            "assembly",
+            "foundry",
+            "server",
+            "lattice",
+            "singularity",
+            "egress",
+            "seal",
+            "secret"
+          ]
+        },
+        "secret": {
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "name", "at", "size", "rotation", "material", "light", "decor", "sound"]
+    },
+    "link": {
+      "type": "object",
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/id"
+        },
+        "b": {
+          "$ref": "#/$defs/id"
+        },
+        "door": {
+          "enum": ["auto", "red", "blue", "secret", "mission"]
+        }
+      },
+      "required": ["a", "b"]
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "shield",
+            "energy",
+            "repair",
+            "rockets",
+            "ammo",
+            "upgrade",
+            "invincible",
+            "cloak",
+            "damage",
+            "red",
+            "blue",
+            "charger",
+            "workshop",
+            "rescue",
+            "terminal",
+            "machine",
+            "log",
+            "barrel",
+            "factory",
+            "checkpoint",
+            "exit",
+            "heat"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/xyz"
+        },
+        "text": {
+          "type": "string"
+        },
+        "objective": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": ["type", "at"],
+      "dependentSchemas": {
+        "objective": {
+          "properties": {
+            "type": {
+              "enum": ["rescue", "terminal", "machine", "factory", "barrel"]
+            }
+          }
+        }
+      }
+    },
+    "enemy": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "scout",
+            "gunner",
+            "heavy",
+            "hunter",
+            "repair",
+            "ghost",
+            "miner",
+            "sniper",
+            "forge",
+            "queen",
+            "core"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/xyz"
+        },
+        "objective": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "minDifficulty": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        }
+      },
+      "required": ["kind", "at"]
+    }
+  }
+}
