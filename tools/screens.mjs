@@ -46,51 +46,60 @@ try {
     window.g = await import('/src/core/game.ts')
     await document.fonts.ready
   })
-  for (const i of [0, 1, 2, 3, 4, 5]) {
-    const result = await p.evaluate(async (i) => {
-      const { begin, levels } = astral
-      if (i !== 0) begin(g.createState(levels[i], 0))
-      const { renderer, state: s, view, world } = astral
-      const at = [
-        [0, 0, 3],
-        [6, -4, -81],
-        [-4, -3, -154],
-        [-9, 2, -86],
-        [6, -2, -156],
-        [-7, -1, -168],
-      ][i]
-      const aim = [
-        [0, 0, -12],
-        [0, 9, -98],
-        [0, 1, -164],
-        [2, -3, -105],
-        [0, 2, -165],
-        [0, 1, -179],
-      ][i]
-      s.player.p.fromArray(at)
-      view.camera.position.copy(s.player.p)
-      view.camera.lookAt(...aim)
-      s.player.q.copy(view.camera.quaternion)
-      if ([1, 4, 5].includes(i)) view.camera.rotateZ(0.09)
-      s.player.q.copy(view.camera.quaternion)
-      s.god = true
-      view.station.update(s, 1)
-      if ([2, 4, 5].includes(i)) {
-        const t = s.enemies.find((e) => e.objective)
-        if (t) {
-          s.events.push({
-            type: 'arc',
-            id: 3,
-            p: s.player.p.clone().add(s.player.v.clone().set(0.76, -0.35, -1.6).applyQuaternion(s.player.q)),
-            end: t.p.clone(),
-          })
-          s.player.primary = 3
+  // Je Level: Standort, Blickpunkt, Schräglage und Lichtbogen auf ein Missionsziel.
+  const shots = {
+    outpost: { at: [0, 0, 3], aim: [0, 0, -12] },
+    mine: { at: [6, -4, -81], aim: [0, 9, -98], roll: true },
+    smelter: { at: [-4, -3, -154], aim: [0, 1, -164], arc: true },
+    cryo: { at: [-9, 2, -86], aim: [2, -3, -105] },
+    shaft: { at: [4, -99, -138], aim: [-1, -101, -165] },
+    hive: { at: [6, -2, -156], aim: [0, 2, -165], roll: true, arc: true },
+    salt: { at: [10, 5, -84], aim: [-4, -3, -133], roll: true },
+    singularity: { at: [-7, -1, -168], aim: [0, 1, -179], roll: true, arc: true },
+    warden: { at: [-5, -2, -152], aim: [0, 1, -172], arc: true },
+  }
+  for (const [id, shot] of Object.entries(shots)) {
+    const result = await p.evaluate(
+      async ([id, { at, aim, roll, arc }]) => {
+        const { begin, levels } = astral
+        if (id !== 'outpost')
+          begin(
+            g.createState(
+              levels.find((level) => level.id === id),
+              0,
+            ),
+          )
+        const { renderer, state: s, view, world } = astral
+        s.player.p.fromArray(at)
+        view.camera.position.copy(s.player.p)
+        view.camera.lookAt(...aim)
+        s.player.q.copy(view.camera.quaternion)
+        if (roll) view.camera.rotateZ(0.09)
+        s.player.q.copy(view.camera.quaternion)
+        s.god = true
+        view.station.update(s, 1)
+        if (arc) {
+          const t = s.enemies.find(
+            (e) => e.objective && ['forge', 'queen', 'core', 'warden'].includes(e.kind),
+          )
+          if (t) {
+            s.events.push({
+              type: 'arc',
+              id: 3,
+              p: s.player.p
+                .clone()
+                .add(s.player.v.clone().set(0.76, -0.35, -1.6).applyQuaternion(s.player.q)),
+              end: t.p.clone(),
+            })
+            s.player.primary = 3
+          }
         }
-      }
-      pump()
-      await document.fonts.ready
-      return [s.level.id, world.room(s.player.p)?.name, renderer.info.memory, renderer.info.render]
-    }, i)
+        pump()
+        await document.fonts.ready
+        return [s.level.id, world.room(s.player.p)?.name, renderer.info.memory, renderer.info.render]
+      },
+      [id, shot],
+    )
     console.log(...result)
     await capture(result[0])
   }

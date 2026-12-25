@@ -2,7 +2,9 @@
 
 
 **[Im Browser spielen](https://crazyviperpilot.github.io/astralshooter/)** · [Meta Quest 3 und Touch-Steuerung](docs/QUEST.md) · WebXR-Testversion mit ausstehendem Headset-Test
-Ein deutschsprachiger 3D-Weltraumshooter für Desktop-Browser. Im Jahr 2387 übernimmt eine Maschinenintelligenz sechs Bergbaustationen. Fliege die **Falke 07** durch 93 Räume und vertikale Schächte, rette die Besatzung und entkomme dem kollabierenden Kern.
+Ein deutschsprachiger 3D-Weltraumshooter für Desktop-Browser. Vor neunzehn Tagen ging auf dem Bergbaumond Vesper das Licht aus. 212 Menschen waren unter Tage, sechs Piloten sind nicht zurückgekommen. Fliege die **Falke 07** durch 142 Räume und vertikale Schächte und finde heraus, wer die Tore wirklich geschlossen hat.
+
+**Niemand bleibt unter Tage** erzählt eine durchgehende Geschichte in neun Missionen und drei Akten, mit Funk im Flug, Lagebesprechungen, Epilog und einer Chronik zum Nachlesen.
 
 ![Hauptmenü mit Falke 07 vor dem Planeten](docs/images/menu.jpg)
 
@@ -35,9 +37,9 @@ npm run dev
 | --- | --- |
 | `npm run test` | Unit- und Integrationstests der Simulation und Daten |
 | `npm run validate-levels` | Level und Kampagnenverweise prüfen |
-| `npm run test:campaign` | Sechs Missionen mit automatischem Piloten durchfliegen |
+| `npm run test:campaign` | Neun Missionen mit automatischem Piloten durchfliegen |
 | `npm run test:e2e` | Produktionsbuild erstellen und Spiel und Editor mit Playwright prüfen |
-| `npm run screenshots` | Vergleichsbilder der acht Ansichten in `docs/images` erneuern |
+| `npm run screenshots` | Vergleichsbilder der elf Ansichten in `docs/images` erneuern |
 | `npm run test:performance` | Kurzer WebGL-Test mit Levelwechseln, Effekten und Neustart |
 
 Für die letzten drei Befehle einmalig `npx playwright install chromium` ausführen oder `CHROMIUM_PATH` auf einen lokalen Chromium-Browser setzen. Unter Linux wird `/usr/bin/chromium` automatisch erkannt. Die Tests starten eigene lokale Server.

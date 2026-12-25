@@ -8,6 +8,8 @@ Räumliche Klänge verwenden HRTF und werden mit der Entfernung leiser. Wände u
 
 Die zehn Waffen haben jeweils eigene Klanghüllkurven. Raketen erhalten einen bewegten Antriebsklang. Der Schiffsantrieb reagiert auf Geschwindigkeit und Boost, während die Fusionsladung einen ansteigenden Ton steuert. Gegnerbewegungen, Lasertreffer, Metalleinschläge, Maschinen, Schilde und Explosionen haben eigene Klangmuster. Warnsignale melden kritische Schiffsstruktur und den Ablauf der Evakuierungszeit.
 
+Funksprüche klingen als Knacken und eine wortlose Stimme in der Tonlage des Sprechers. Sie belegen nur wenige Klangquellen, damit das Gefecht hörbar bleibt. Gesprochene Sprache gibt es nicht, der Text steht in der Anzeige.
+
 Der Synthesizer erzeugt in Echtzeit tiefe Flächen, Basssequenzen und metallische Percussion. Nahe aktive Gegner mit Sichtlinie erhöhen Tempo und Rhythmusdichte. Bosskämpfe fügen tiefe Akzente hinzu. Während der Erkundung bleiben Flächen und eine zurückhaltende Sequenz hörbar.
 
 ## Karte

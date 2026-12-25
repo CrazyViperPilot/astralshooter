@@ -1,7 +1,7 @@
 {
   "name": "astralshooter",
   "version": "1.0.0",
-  "description": "Deutschsprachiger 6DOF-Shooter mit sechs Missionen und 3D-Level-Editor",
+  "description": "Deutschsprachiger 6DOF-Shooter mit einer Kampagne in neun Missionen und 3D-Level-Editor",
   "scripts": {
     "test": "vitest run tests/unit",
     "dev": "vite",

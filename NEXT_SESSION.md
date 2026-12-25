@@ -14,6 +14,10 @@
 
 Am 25. Dezember 2026 vom Projektinhaber freigegeben, in `main` übernommen und über `gh-pages` veröffentlicht. Der Hardwaretest auf der Quest 3 steht aus. Wandformen und Relief je Station stehen in `src/core/terrain.ts`, die Oberflächen in `src/rendering/station/rock.ts`, die Gegner in `src/rendering/models/enemies.ts`.
 
+## Kampagne
+
+Am 25. Dezember 2026 beauftragt und für `main` freigegeben. GitHub Pages zeigt weiterhin die Fassung davor, bis der Projektinhaber die Veröffentlichung freigibt. Die Handlung mit allen Wendungen und Zahlen steht im [Entwurf](docs/superpowers/specs/2026-12-25-kampagne-design.md). Die Missionstexte liegen in `public/levels/*.json`, Prolog, Epilog, Sprecher und die 41 Namen in `src/story/`. `tests/unit/story.test.ts` prüft Figuren, Zeilenlängen, Reihenfolge der Namen und Spielstandübernahme.
+
 ## Einstieg
 
 ```sh

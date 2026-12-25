@@ -73,6 +73,31 @@ test('Editor importiert, ändert, widerruft und exportiert das Original', async 
   expect(errors).toEqual([])
 })
 
+test('Editor übernimmt jedes Element und die Texte der Mission ohne Verlust', async ({ page }) => {
+  for (const id of ['shaft', 'warden']) {
+    const source = JSON.parse(await readFile(`public/levels/${id}.json`, 'utf8'))
+    await page.goto('/editor.html')
+    await page.locator('#import-file').setInputFiles(`public/levels/${id}.json`)
+    await expect(page.locator('#entries')).toContainText(source.rooms[0].name)
+    await page.evaluate(() => {
+      const submit = () => document.querySelector<HTMLFormElement>('#details')!.requestSubmit()
+      for (const tab of ['room', 'link', 'item', 'enemy']) {
+        document.querySelector<HTMLElement>(`[data-tab="${tab}"]`)!.click()
+        const count = document.querySelectorAll('[data-entry]').length
+        for (let i = 0; i < count; i++) {
+          document.querySelector<HTMLElement>(`[data-entry="${i}"]`)!.click()
+          submit()
+        }
+      }
+      document.querySelector<HTMLElement>('#metadata')!.click()
+      submit()
+    })
+    const ready = page.waitForEvent('download')
+    await page.locator('#export').click()
+    expect(JSON.parse(await readFile(await (await ready).path(), 'utf8'))).toEqual(source)
+  }
+})
+
 const pilotSaves = process.env.PILOT_SAVE_DIR
 if (pilotSaves) {
   test('Spielstand vor dem letzten Ausgang importieren und den Abspann erreichen', async ({ page }) => {

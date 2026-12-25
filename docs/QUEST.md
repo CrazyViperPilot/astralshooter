@@ -30,7 +30,7 @@ Der Kopf steuert die Blickrichtung. Das Schiff und seine Waffen folgen dem recht
 
 | Eingabe | Aktion |
 | --- | --- |
-| A | Weiterfliegen. Nach Zerstörung zum Kontrollpunkt, nach Erfolg zur Folgemission bzw. zum Abspann im Browser |
+| A | In Prolog, Lagebesprechung und Epilog weiterblättern. Sonst weiterfliegen, nach Zerstörung zum Kontrollpunkt, nach Erfolg zur Folgemission bzw. zum Abspann im Browser |
 | B | VR beenden |
 | X | Sitzposition und Blick nach vorn neu festlegen |
 | Y | Komfortmodus wechseln |

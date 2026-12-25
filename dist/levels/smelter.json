@@ -3,7 +3,7 @@
   "id": "smelter",
   "name": "Der Schmelzkern",
   "place": "Schmelzkern · Teufe 900 m",
-  "description": "Der Schmelzkern läuft seit Wochen ohne Kühlung. Schalte den Kühlkreislauf ein und bezwinge den Hüter, der niemanden vorbeilässt.",
+  "description": "Der Schmelzkern läuft seit neunzehn Tagen ohne Kühlung. Schalte den Kühlkreislauf ein und bezwinge den Hüter, der niemanden vorbeilässt.",
   "theme": 2,
   "start": [0,0,3],
   "briefing": [

@@ -22,6 +22,7 @@ In der Andockschleuse blickst du geradeaus. Schiebe dich mit W durch das erste S
 | Primärwaffe wählen | 1 bis 5, Mausrad oder X |
 | Sekundärwaffe wechseln | R |
 | Gerät bedienen, Kapsel retten, Log lesen oder Wand untersuchen | In Reichweite F drücken |
+| Funkzeile überspringen | T |
 | 3D-Karte | M, mit Ziehen drehen, mit Mausrad zoomen, M oder Esc zum Schließen |
 | Pause, Bordbuch, Speichern und Laden | Esc |
 | Vollbild | Symbol im Hauptmenü oder im Browser F11 |
@@ -46,16 +47,23 @@ Mit R wechselst du zwischen Standardraketen, Lenkraketen, Schwarmraketen, schwer
 
 ## Kampagne
 
+Hängt abends noch eine Marke am Brett, ist noch jemand unter Tage. Vor neunzehn Tagen ging auf dem Mond Vesper das Licht aus, und 212 Marken hängen noch. Vor jeder Mission gibt es eine Lagebesprechung, danach ein Gespräch über Kanäle, die nicht alle mithören. Im Flug erscheint Funk unten in der Mitte. Der Sprecher ist an Name und Farbe zu erkennen, T überspringt eine Zeile. Manche Sätze verstehst du erst später. Unter **Chronik** im Hauptmenü kannst du alles nachlesen, was du gehört und gefunden hast.
+
+Hör hin, wenn dich jemand bittet, langsam zu fliegen. Nicht jede Maschine im Berg will kämpfen.
+
 | Mission | Auftrag und Orientierung |
 | --- | --- |
 | [Verlorener Außenposten](images/outpost.jpg) | Startgenehmigung abrufen und die Funkerin aus der Signalbucht retten. |
 | [Die Förderanlage](images/mine.jpg) | Unten den Förderantrieb starten und oben die Seilsteuerung überbrücken. |
 | [Der Schmelzkern](images/smelter.jpg) | Kühlkreislauf aktivieren und den Hüter der Schmelze zerstören. Hitzezonen zügig durchqueren. |
 | [Kryostation](images/cryo.jpg) | Strom und Lüftung reaktivieren und die Ärztin bergen. Auf getarnte Angreifer achten. |
-| [Das Drohnennest](images/hive.jpg) | Beide Produktionsmodule unter Beschuss nehmen, dann die Drohnenkönigin besiegen. |
+| [Schacht Neun](images/shaft.jpg) | Zum Füllort hinabsteigen und die Marken lesen. Drei Stationen führen nach unten, danach bleiben 70 Sekunden für den Weg hinauf. |
+| [Das Drohnennest](images/hive.jpg) | Beide Produktionsmodule unter Beschuss nehmen, dann die Drohnenkönigin besiegen und den Konstrukteur bergen. |
+| [Das Salzarchiv](images/salt.jpg) | Drei Zündleitungen trennen, die Archivarin bergen und die ganze Aufnahme hören. |
 | [Die Singularität](images/singularity.jpg) | Zwei Knoten trennen, Kern vernichten und innerhalb von 52 Sekunden entkommen. Schub für freie Korridore aufheben. |
+| [Hohe Warte](images/warden.jpg) | Aufnahme senden, Tore öffnen, den Riegel zerstören und die Kommandantin herausholen. |
 
-Automatische Türen reagieren auf Annäherung. Farbige Schotts brauchen die zugehörige Karte. Missionsschotts öffnen sich nach allen Pflichtzielen. Jedes Level enthält zwei Geheimräume und eine Rettungskapsel. Verdächtige Wände aus der Nähe mit F prüfen. Die Karte wächst mit jedem besuchten Raum. Im Bordbuch findest du eingesammelte Nachrichten und deine Missionsstatistik. Nach dem Ausgang kannst du die nächste Station anwählen. Punktestand, Waffenverbesserungen, Waffenwahl und überschüssige Munition reisen mit. Am Ende führt die Statistik zum Abspann.
+Automatische Türen reagieren auf Annäherung. Farbige Schotts brauchen die zugehörige Karte. Missionsschotts nennen aus der Nähe das Ziel, das sie öffnet, oder öffnen sich nach allen Pflichtzielen. Nach manchen Zielen rücken Gegner nach. Jedes Level enthält zwei Geheimräume und außer in Schacht Neun eine Rettungskapsel. Verdächtige Wände aus der Nähe mit F prüfen. Die Karte wächst mit jedem besuchten Raum. Im Bordbuch findest du eingesammelte Nachrichten und deine Missionsstatistik. Nach dem Ausgang kannst du die nächste Station anwählen. Punktestand, Waffenverbesserungen, Waffenwahl und überschüssige Munition reisen mit. Nach der letzten Mission folgen der Epilog und der Abspann.
 
 ## Spielstände und Fehlerhilfe
 

@@ -1,5 +1,15 @@
 # Testbericht für Astralshooter 1.0
 
+## Kampagne „Niemand bleibt unter Tage“
+
+Stand vom 25. Dezember 2026. 159 Unit-Tests, alle neun Levelprüfungen, 9/9 Pilotmissionen auf Einsteiger, der Produktionsbuild und fünf Chromium-Tests einschließlich simuliertem WebXR-Flug bestanden. Zusammen brauchte der Pilot rund 24 Minuten Simulationszeit.
+
+Neue Tests prüfen die Funkanlässe, Zwischenschotts, nachrückende Gegner und das Innehalten, die Übernahme alter Spielstände aller sechs ersten Missionen samt Freischaltung, die Chronik sowie Sprecher, Zeilenlängen und die Reihenfolge der 41 Namen. Die Browsertests führen durch Prolog, Lagebesprechung, Funk und Chronik, vom letzten Ausgang durch den ganzen Epilog bis zum Abspann, und durch die Seiten im simulierten Headset. Ein weiterer Test bestätigt, dass der Editor jedes Element von Schacht Neun und Hohe Warte ohne Verlust übernimmt.
+
+Die Oberfläche wurde in 1280 × 720, 844 × 390 und 390 × 844 angesehen. `npm run test:performance` lief abwechselnd dreimal mit der vorigen und dreimal mit dieser Fassung auf demselben Rechner: im Mittel 5,2 gegenüber 4,9 FPS auf SwiftShader bei gleicher Zahl von Zeichenaufrufen und Dreiecken. Die neue Fassung lag in jedem Paar leicht darunter. Der Startfunk ist in dieser Messung eingeblendet.
+
+**UNVERIFIED** bleiben die Wirkung der Geschichte auf menschliche Spieler, die Spielzeit, der Klang der Funkstimmen, höhere Schwierigkeitsgrade im vollständigen Durchlauf und alles auf einer echten Quest 3 oder Grafikkarte.
+
 ## Organische Stationen und Gegner
 
 Stand vom 25. Dezember 2026. 107 Unit-Tests, alle sechs Levelprüfungen, 6/6 Pilotmissionen auf Einsteiger, der Produktionsbuild und drei Chromium-Tests einschließlich simuliertem WebXR-Flug bestanden. Neue Tests prüfen, dass Wege, Objekte und Türen in den gewölbten Räumen frei bleiben, dass in Förderanlage und Kryostation die sichtbaren Wände mit der Kollision übereinstimmen und dass jeder Gegner ein gültiges, bewegliches Netz besitzt.

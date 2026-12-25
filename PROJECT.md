@@ -1302,7 +1302,7 @@ Behebe reproduzierbare Fehler vor der finalen Abnahme.
 # 24. Definition of Done
 
 Das Projekt darf erst als vollständig abgeschlossen gelten, wenn
-folgende Kriterien erfüllt sind. Die Häkchen beziehen sich auf die dokumentierten Tests und Sichtprüfungen. Für die sechs Missionen gilt der erfolgreiche Pilotendurchlauf auf Einsteiger. Einschränkungen siehe [BUGS.md](BUGS.md).
+folgende Kriterien erfüllt sind. Die Häkchen beziehen sich auf die dokumentierten Tests und Sichtprüfungen. Für alle neun Missionen gilt der erfolgreiche Pilotendurchlauf auf Einsteiger. Einschränkungen siehe [BUGS.md](BUGS.md).
 
 - [x] Das Spiel startet im Browser.
 - [x] Der Produktionsbuild funktioniert.
@@ -1313,7 +1313,7 @@ folgende Kriterien erfüllt sind. Die Häkchen beziehen sich auf die dokumentier
 - [x] Mindestens acht reguläre Gegnertypen sind vorhanden.
 - [x] Alle drei Bossgegner funktionieren.
 - [x] Die Gegner navigieren durch dreidimensionale Räume.
-- [x] Alle sechs Level sind vollständig spielbar.
+- [x] Alle neun Level sind vollständig spielbar.
 - [x] Alle Level sind regulär abschließbar.
 - [x] Die gesamte Kampagne besitzt einen Anfang und ein Ende.
 - [x] Sämtliche Missionsziele funktionieren.
