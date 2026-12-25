@@ -584,7 +584,7 @@ const shapes: Record<Kind, (body: Sculpt, color: number) => void> = {
         [0, 0.05, 0.46, 0.22, 0.17],
         [0, 0.02, 0.8, 0.07, 0.07],
       ],
-      { back: 0x274666, belly: 0xa8bfd0, plates: 4, lip: 0.08, sides: 16 },
+      { back: 0x3a6a96, belly: 0xc4d6e2, plates: 4, lip: 0.08, sides: 16 },
     )
     chain(
       body,
@@ -611,7 +611,7 @@ const shapes: Record<Kind, (body: Sculpt, color: number) => void> = {
           [side * 0.33, -0.05, -1.04, 0.065, 0.035],
           [side * 0.25, -0.12, -1.28, 0.006, 0.006],
         ],
-        { back: 0x274666, belly: 0xa8bfd0, sides: 8 },
+        { back: 0x3a6a96, belly: 0xc4d6e2, sides: 8 },
       )
       const wing = body.joint([side * 0.26, 0.06, 0], {
         swing: [0, 0, side * 0.24],
@@ -845,7 +845,7 @@ const shapes: Record<Kind, (body: Sculpt, color: number) => void> = {
         [0, 0.05, 0.5, 0.82, 0.52],
         [0, -0.04, 0.86, 0.38, 0.32],
       ],
-      { back: 0x5a2b22, belly: 0x1c1514, plates: 5, lip: 0.17, seam: 0xff5a14, sides: 20 },
+      { back: 0x7a3a2a, belly: 0x2a1c19, plates: 5, lip: 0.17, seam: 0xff5a14, sides: 20 },
     )
     const furnace = body.part('weak', [0, -0.02, 0.88])
     furnace.orb([0, -0.02, 0.9], [0.27, 0.23, 0.13], 0xff5a1a, 2.1, 14)

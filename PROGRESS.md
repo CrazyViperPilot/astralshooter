@@ -13,3 +13,4 @@ WebXR • Immersive Sitzung über Three.js, schiffsfester Pilotensitz, getrennte
 Gegner und Trefferflächen in jeder Entfernung und im Schacht gegenüber der WebXR-Erstfassung halbiert. Navigation unverändert. Alle elf Typen im vertikalen Schacht geprüft.
 Quest-Steuerung • Rechter Stick auf beiden Achsen stufenlos. Komfortmodus verlangsamt beide Achsen identisch. 54 Unit-Tests und simulierter WebXR-Flug bestanden.
 Grafik • Elf Gegner mit neuen Außenhüllen, grüne und rote Laserpulse sowie eine schiffsfeste VR-Kabine mit Live-Anzeigen integriert. Trefferflächen und Steuerung unverändert. Hardwaretest der neuen Grafik ausstehend.
+Organische Stationen • Gewölbte Räume und gewundene Gänge mit übereinstimmender Kollision, sechs eigene Gesteins- und Gewebearten, elf biomechanische Gegner mit beweglichen Gliedern und sichtbarem Schaden. Missionen, Karte, Editor, Spielstände und Trefferflächen unverändert. Hardwaretest ausstehend.

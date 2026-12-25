@@ -357,6 +357,8 @@ export function creatureHide(rimColor: number, fine = true): Hide {
     metalness: 0.3,
     roughness: 0.52,
     side: DoubleSide,
+    // Getarnt zählt nur die vorderste Fläche, sonst addieren sich die Schichten.
+    forceSinglePass: true,
   })
   const hide: Hide = {
     material,
@@ -429,9 +431,9 @@ export function creatureHide(rimColor: number, fine = true): Hide {
         totalEmissiveRadiance += vColor.rgb * hideGlow * hidePulse * (1.0 + 0.9 * hideCharge);
         float hideView = min(1.0, abs(dot(normal, normalize(vViewPosition))));
         // Eigenlicht zur Kamera hin hält die Zeichnung auch in dunklen Räumen lesbar.
-        totalEmissiveRadiance += diffuseColor.rgb * (0.05 + 0.15 * hideView * hideView);
-        float hideEdge = pow(1.0 - hideView, 4.5);
-        totalEmissiveRadiance += hideRim * hideEdge * (0.26 + 0.5 * hideCharge);
+        totalEmissiveRadiance += diffuseColor.rgb * (0.08 + 0.24 * hideView * hideView);
+        float hideEdge = pow(1.0 - hideView, 3.4);
+        totalEmissiveRadiance += hideRim * hideEdge * (0.62 + 0.5 * hideCharge);
         totalEmissiveRadiance += vec3(1.0, 0.32, 0.06) * hideCrack * (1.6 + 0.8 * sin(hideTime * 13.0 + hideP.x * 9.0));`,
       )
   }

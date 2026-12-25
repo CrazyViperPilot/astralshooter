@@ -165,8 +165,7 @@ export class Models {
     const { material } = hide
     if (material.transparent !== enemy.cloaked) {
       material.transparent = enemy.cloaked
-      material.depthWrite = !enemy.cloaked
-      material.opacity = enemy.cloaked ? 0.13 : 1
+      material.opacity = enemy.cloaked ? 0.16 : 1
       material.needsUpdate = true
     }
     hide.time.value = time

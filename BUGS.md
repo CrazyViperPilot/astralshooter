@@ -6,8 +6,9 @@
 - **Spielzeit und Balance · UNVERIFIED.** Der automatisierte Pilot kennt Weg und Gegner. Er benötigt auf Einsteiger rund 14 Minuten Simulationszeit. Es ist möglich, dass erfahrene Spieler die angestrebten 60 bis 120 Minuten deutlich unterschreiten. Für höhere Schwierigkeitsgrade gibt es Funktionstests, keinen vollständigen Durchlauf pro Stufe.
 - **Geräte · UNVERIFIED.** Kein physischer Gamepad-Test und kein subjektiver Hörtest von HRTF und Hall. Gamepad-Eingaben im Flug sind implementiert. Die Menüs setzen Tastatur oder Maus voraus.
 - **Browser · UNVERIFIED.** Separate Tests in Google Chrome, Edge und Safari stehen aus. Die ausgeführten Browserläufe sind in [TEST_RESULTS.md](TEST_RESULTS.md) aufgeführt.
-- **Geometrie.** Räume und Korridore verwenden achsenparallele Kollisionsvolumen. Dekorative Rohre, Maschinen und Verkleidungen können teilweise durchflogen werden. Der Editor rotiert Räume in 90-Grad-Schritten.
+- **Geometrie.** Die gewölbten Wände stimmen mit der Kollision überein. Dekorative Rohre, Tropfsteine, Kristalle, Ranken und Maschinen können teilweise durchflogen werden. Der Editor rotiert Räume in 90-Grad-Schritten.
 - **Lokale Speicherung.** Website-Daten werden pro Browserprofil, Host und Port gespeichert. Beim Löschen gehen die Stände ohne vorherigen Export verloren. Geänderte Levelstrukturen können alte Stände ungültig machen.
+- **Organische Stationen und Gegner · UNVERIFIED.** Bildrate und Eindruck der neuen Wände und Wesen auf der Quest 3 und auf echten Grafikkarten sind nicht gemessen. Bei Ruckeln zuerst die Qualität auf Niedrig stellen.
 
 ## Behoben und nachgeprüft
 

@@ -1,5 +1,13 @@
 # Testbericht für Astralshooter 1.0
 
+## Organische Stationen und Gegner
+
+Stand vom 25. Dezember 2026. 107 Unit-Tests, alle sechs Levelprüfungen, 6/6 Pilotmissionen auf Einsteiger, der Produktionsbuild und drei Chromium-Tests einschließlich simuliertem WebXR-Flug bestanden. Neue Tests prüfen, dass Wege, Objekte und Türen in den gewölbten Räumen frei bleiben, dass in Förderanlage und Kryostation die sichtbaren Wände mit der Kollision übereinstimmen und dass jeder Gegner ein gültiges, bewegliches Netz besitzt.
+
+`npm run test:performance` auf vier virtuellen CPUs mit SwiftShader, Außenposten in niedriger Qualität: zwei Läufe mit 6,9 und 5,8 FPS gegenüber 6,4 FPS der vorigen Fassung auf demselben Rechner. Die Streuung ist größer als der Unterschied. 91 Zeichenaufrufe wie zuvor, 29.918 statt 22.902 Dreiecke. Der Ressourcenverbrauch bleibt über Levelwechsel gleich und wird am Ende freigegeben. Das Abstandsfeld eines Levels entsteht in etwa 0,4 bis 0,8 Sekunden.
+
+Die Ansichten in `docs/images` stammen aus dieser Fassung, ausgenommen `drohne.jpg` und `vr-simulation.png`. Bildrate und räumlicher Eindruck auf der Quest 3 und auf echten Grafikkarten bleiben UNVERIFIED.
+
 ## Kabine, Gegner und Laserpulse
 
 54 Unit-Tests, Produktionsbuild und simulierter WebXR-Flug mit Sitz, Touch, Pause und Rückkehr zum Browser bestanden. Mit `node tools/check-art.mjs` wurden inszenierte Ansichten eines Gefechts und der Kabine in Chromium aufgenommen und auf Sichtfreiheit und Lesbarkeit geprüft. Die Stereoaufnahme stammt aus dem separaten WebXR-Test. Räumlicher Eindruck und Bildrate dieser Version auf der Quest 3 bleiben UNVERIFIED.

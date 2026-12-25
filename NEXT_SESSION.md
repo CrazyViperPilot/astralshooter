@@ -10,6 +10,10 @@
 2. Eine mehrstündige Sitzung mit Speichern, Laden und Neustarts beobachten. Gamepad, Kopfhörer, Vollbild und Mausbindung auch in Chrome, Edge und Safari prüfen.
 3. Menschliche Erstspieler ohne Routenkenntnis durch die Kampagne begleiten, Missionsdauer und Fehlversuche messen und anhand der Daten die Balance beurteilen. Offene Punkte und Abnahmeliste erst nach Nachweis aktualisieren.
 
+## Organische Stationen und Gegner
+
+Liegt auf dem Branch `claude/sweet-sagan-wi019h` und ist **nicht veröffentlicht**. `main` und `gh-pages` enthalten den vorherigen Stand. Nach Freigabe durch den Projektinhaber zusammenführen und gh-pages aus `dist` erneuern. Wandformen und Relief je Station stehen in `src/core/terrain.ts`, die Oberflächen in `src/rendering/station/rock.ts`, die Gegner in `src/rendering/models/enemies.ts`.
+
 ## Einstieg
 
 ```sh
