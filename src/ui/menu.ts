@@ -44,7 +44,7 @@ export const transcript = (lines: Line[]) =>
   lines
     .map(({ who, text }, i) => {
       const { name, color } = speaker(who)
-      return `<div class="line${who ? '' : ' narrator'}" style="--voice:${color};--turn:${i}">${who ? `<b>${esc(name)}</b>` : ''}<p>${esc(text)}</p></div>`
+      return `<div class="line${who ? '' : ' narrator'}" style="--voice:${color};--turn:${i}">${who && who !== lines[i - 1]?.who ? `<b>${esc(name)}</b>` : ''}<p>${esc(text)}</p></div>`
     })
     .join('')
 /** Erzählseite: Text rollt, die Schaltflächen darunter bleiben sichtbar. */

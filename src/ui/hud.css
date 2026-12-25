@@ -172,9 +172,24 @@
   background: linear-gradient(90deg, #2a0806ee, #1a0708c4);
   border-width: 6px;
 }
-@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+/* Schmal, aber quer: Der Funk passt genau zwischen die beiden unteren Anzeigen. */
+@media (max-width: 1000px) {
+  #comms {
+    width: calc(100vw - 4.8vw - 404px);
+  }
+  #comms p {
+    font-size: 14px;
+  }
+}
+@media (max-width: 700px), (max-aspect-ratio: 1/1) {
   #comms {
     width: 92vw;
-    bottom: 27vh;
+    bottom: calc(4vh + 112px);
+  }
+  #comms p {
+    font-size: 16px;
+  }
+  .prompt {
+    top: 62%;
   }
 }

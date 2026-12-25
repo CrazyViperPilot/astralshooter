@@ -74,7 +74,7 @@
     {"type":"invincible","at":[48,-50,-144]},
     {"type":"rockets","at":[52,-50,-137]},
     {"type":"shield","at":[0,-108,-90]},
-    {"type":"checkpoint","at":[0,-100,-137]},
+    {"type":"checkpoint","at":[13,-100,-138]},
     {"type":"terminal","at":[0,-101,-158],"text":"Markentafel gelesen: 48 Marken.","objective":"Markentafel lesen"},
     {"type":"repair","at":[-13,-100,-140]},
     {"type":"energy","at":[-52,-104,-154]},
@@ -83,7 +83,7 @@
   ],
   "enemies": [
     {"kind":"scout","at":[-60,-46,-100]},
-    {"kind":"scout","at":[-42,-55,-104]},
+    {"kind":"scout","at":[-37,-43,-100]},
     {"kind":"gunner","at":[-40,-45,-86]},
     {"kind":"miner","at":[-59,-57,-90]},
     {"kind":"sniper","at":[4,-94,-100]},

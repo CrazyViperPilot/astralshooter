@@ -441,7 +441,7 @@ function showEpilogue(n: number) {
     transcript(lines),
     button(last ? 'credits' : 'epilogue-' + (n + 1), next, last ? 'play' : '', true),
   )
-  shade.className = 'orbit'
+  shade.className = 'vista'
 }
 function showChronicle(n?: number) {
   const all = chronicle()

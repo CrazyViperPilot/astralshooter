@@ -463,13 +463,20 @@ function tagBoard(
 function wreck(b: Builder, m: Materials, f: Frame, u: number, low: number, w: number) {
   const s = w / 8
   const v = low + 2.6 * s
-  b.box(m.paint, f, u, v, 2.6, 6.4 * s, 1.7 * s, 2.2 * s, 1.1, 0.32)
+  // Helles Blaugrau, damit der Jäger auch im gelben Licht als fremdes Schiff auffällt.
+  const hull = m.plates[12]
+  const stripe = m.light('#ff6b2c', 0.45)
+  b.box(hull, f, u, v, 2.6, 6.4 * s, 1.7 * s, 2.2 * s, 1.1, 0.32)
   b.box(m.steel, f, u + 0.2 * s, v + 0.85 * s, 2.5, 4.4 * s, 0.6 * s, 1.5 * s, 1, 0.32)
   b.box(m.dark, f, u - 3.4 * s, v - 1.12 * s, 2.6, 1.6 * s, 1.1 * s, 1.5 * s, 1, 0.32)
   b.box(m.glass, f, u + 1.7 * s, v + 1.5 * s, 2.7, 1.8 * s, 0.7 * s, 1.1 * s, 0.6, 0.32)
-  b.box(m.trim, f, u + 1.2 * s, v + 1.75 * s, 3.1, 0.1 * s, 1.2 * s, 0.1 * s, 1, -0.4)
-  b.box(m.paint, f, u + 0.6 * s, v - 0.3 * s, 4.7, 2.2 * s, 0.24 * s, 3.2 * s, 1, 0.5)
-  b.box(m.paint, f, u - 1.9 * s, v + 2.6 * s, 1.5, 0.3 * s, 4.2 * s, 2 * s, 0.95, -0.7)
+  b.box(hull, f, u + 1.2 * s, v + 1.75 * s, 3.1, 0.1 * s, 1.2 * s, 0.1 * s, 1, -0.4)
+  b.box(hull, f, u + 0.6 * s, v - 0.3 * s, 4.7, 2.2 * s, 0.24 * s, 3.2 * s, 1, 0.5)
+  b.box(hull, f, u - 1.9 * s, v + 2.6 * s, 1.5, 0.3 * s, 4.2 * s, 2 * s, 0.95, -0.7)
+  b.box(stripe, f, u + 0.6 * s, v - 0.18 * s, 6.1, 2.24 * s, 0.26 * s, 0.7 * s, 1, 0.5)
+  b.box(stripe, f, u - 0.74 * s, v + 3.98 * s, 1.55, 0.34 * s, 0.9 * s, 2.04 * s, 0.95, -0.7)
+  b.box(m.dark, f, u - 0.6 * s, v + 0.1 * s, 2.7, 0.16 * s, 1.75 * s, 2.24 * s, 1, 0.32)
+  b.box(m.dark, f, u + 2.4 * s, v + 0.75 * s, 2.7, 0.12 * s, 1.5 * s, 2.1 * s, 1, 0.32)
   for (const side of [-1, 1]) {
     b.roll(m.rubber, f, u - 2.6 * s, v - 0.8 * s + side * 0.55 * s, 3.75, 0.62 * s, 0.7 * s, 'cone')
     b.ring(m.amber, f, u - 2.6 * s, v - 0.8 * s + side * 0.55 * s, 4.1, 0.45 * s)
@@ -479,7 +486,7 @@ function wreck(b: Builder, m: Materials, f: Frame, u: number, low: number, w: nu
     const r = (1.6 + i * 0.32) * s
     const x = u + Math.cos(angle) * r
     b.box(
-      i % 3 ? m.steel : m.paint,
+      i % 3 ? m.steel : hull,
       f,
       x,
       low + 0.35 + (i % 2) * 0.2,
@@ -544,8 +551,10 @@ export function landmarks(
         capsules(b, m, f, u, low + height * 0.14, twinWidth, height * 0.6)
       } else if (room.decor === 'tags') {
         tagBoard(b, m, f, u, low + height * 0.46, twinWidth * 0.94, height * 0.52, side > 0)
-      } else if (room.decor === 'wreck' && side > 0) {
-        wreck(b, m, f, u, low, twinWidth)
+      } else if (room.decor === 'wreck' && side < 0) {
+        freight(b, m, f, u, low + height * 0.14, twinWidth * 0.8, theme)
+      } else if (room.decor === 'wreck') {
+        wreck(b, m, f, u * 0.92, low + height * 0.15, twinWidth * 1.75)
       } else if (room.decor === 'dock' && theme === 2) {
         furnace(b, m, f, u, low + height * 0.45, twinWidth * 0.87, height * 0.74)
       } else if (theme === 5 && (room.decor === 'dock' || (room.decor === 'lattice' && side > 0))) {

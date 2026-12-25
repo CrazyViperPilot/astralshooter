@@ -148,10 +148,14 @@ export class FlightDeck {
       line(page.tag, 36, '#ff9944', 23)
       line(page.title, 82, '#ffffff', 38)
       let y = 128
+      let last = ''
       for (const { who, text } of page.lines) {
         const { name, color } = speaker(who)
-        if (who) line(name, y, color, 23)
-        if (who) y += 30
+        if (who && who !== last) {
+          line(name, y, color, 23)
+          y += 30
+        }
+        last = who
         for (const row of wrap(text, 27)) {
           line(row, y, who ? '#e7fbff' : '#b9cbdb', 27)
           y += 32

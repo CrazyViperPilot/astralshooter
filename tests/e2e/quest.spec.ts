@@ -1,4 +1,13 @@
 import { test, expect } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+import type { Level } from '../../src/core/types'
+import { prologue, sheets } from '../../src/story/campaign'
+
+const outpost = JSON.parse(readFileSync('public/levels/outpost.json', 'utf8')) as Level
+// Prolog und Lagebesprechung blättern auf der Tafel im Cockpit, A geht jeweils weiter.
+const pages = [prologue, { tag: '', title: '', lines: outpost.briefing!, next: '' }].flatMap((page) =>
+  sheets(page),
+)
 
 // Exercise Three's real WebXRManager and WebGL shaders with a synthetic stereo runtime.
 test('WebXR – Sitz, Touch, Pause, Rückkehr zum Browser', async ({ page, browserName }) => {
@@ -80,8 +89,12 @@ test('WebXR – Sitz, Touch, Pause, Rückkehr zum Browser', async ({ page, brows
   const start = await page.evaluate(() =>
     JSON.parse(JSON.parse(localStorage.getItem('astral.1.auto')!).payload),
   )
-  await step(10)
-  await step()
+  for (let i = 0; i < pages.length; i++) {
+    await step(10)
+    await step()
+    if (i === pages.length - 2 && process.env.XR_CAPTURE)
+      await page.screenshot({ path: process.env.XR_CAPTURE.replace('.', '-page.') })
+  }
   await step(3)
   await step(9)
   await step(11)

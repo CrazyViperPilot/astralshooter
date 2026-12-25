@@ -275,7 +275,10 @@ export class Materials {
     this.maps.forEach((map) => this.textures.add(map))
     this.textures.add(this.lens)
     const p = this.palette
-    this.plates = surfaces.map((color) => this.metal(color, 0.82, 0.22))
+    // Auf der Hohen Warte sind alle Platten fast weiß und nur noch leicht getönt.
+    const plate = (color: string) =>
+      theme === 7 ? '#' + new Color(color).lerp(new Color('#e4e5e1'), 0.78).getHexString() : color
+    this.plates = surfaces.map((color) => this.metal(plate(color), 0.82, 0.22))
     this.dark = this.metal(p.shade, 0.78, 0.34)
     this.steel = this.metal(p.steel, 0.73, 0.32)
     this.deck = this.metal(p.shade, 0.94, 0.06)

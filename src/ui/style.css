@@ -53,6 +53,13 @@ body {
   background: linear-gradient(90deg, #030912fa 8%, #040c18e8 43%, #0409106b);
   backdrop-filter: blur(5px);
 }
+/* Epilog: klarer Blick auf das Schiff, nur der Text bekommt einen dunklen Grund. */
+#shade.vista {
+  background: linear-gradient(90deg, #040a14f2, #040a14d9 38%, transparent 68%);
+}
+#shade.vista ~ #ui .line {
+  max-width: 30em;
+}
 header,
 footer {
   position: absolute;
@@ -373,7 +380,7 @@ p {
   padding-left: 0;
 }
 .line.narrator p {
-  color: #b9cbdb;
+  color: #c6d6e4;
 }
 @keyframes speak {
   from {
@@ -464,6 +471,9 @@ summary {
   }
   footer span:nth-child(2) {
     display: none;
+  }
+  #shade.vista {
+    background: #040a14d9;
   }
   #shade.orbit {
     background: linear-gradient(90deg, #020817e6, transparent), linear-gradient(transparent, #030810af);
