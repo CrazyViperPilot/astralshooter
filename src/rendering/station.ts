@@ -8,17 +8,23 @@ import {
   Group,
   HemisphereLight,
   Mesh,
+  MeshStandardMaterial,
   PointLight,
   Points,
   PointsMaterial,
   Vector3,
 } from 'three'
 import type { Scene } from 'three'
+import { terrainOf } from '../core/terrain'
+import type { Terrain } from '../core/terrain'
 import type { Door, Level, Room, Settings, State } from '../core/types'
 import { Primitives } from './station/builder'
+import { caveMeshes } from './station/cave'
+import type { Living } from './station/growth'
 import { landmarks } from './station/landmarks'
 import type { Motion } from './station/landmarks'
 import { Materials, seeded } from './station/materials'
+import { Rock } from './station/rock'
 import { doorModel, itemModel } from './station/objects'
 import type { DoorModel, ItemModel } from './station/objects'
 import { makeRoom, makeTunnel, passages } from './station/shell'
@@ -37,11 +43,21 @@ interface TunnelModel extends DoorModel {
   passage: Passage
 }
 
+/** Farbe, Leuchtfarbe und Rauheit von Kristallen, Eis und Knospen je Thema. */
+const blooms: [string, string, number][] = [
+  ['#8fb7b5', '#93ead9', 0.5],
+  ['#d99a35', '#ff9d1c', 0.22],
+  ['#b8431a', '#ff4a12', 0.4],
+  ['#a9dcf5', '#3fa9ff', 0.1],
+  ['#7d8c2e', '#9fe83c', 0.32],
+  ['#8a5bd8', '#d043ff', 0.16],
+]
+
 const fogColors = [0x142126, 0x211c1c, 0x2b1615, 0x131e35, 0x1d2315, 0x211630]
 const skyColors = [0xb2d9ec, 0xb3c6d9, 0xffccb5, 0x9ecbff, 0xd3e5b7, 0xb0a9ef]
 const groundColors = [0x7f8690, 0x968077, 0xa76b53, 0x7487ab, 0x818170, 0x786999]
 
-function roomLights(room: Room, theme: number, accent: string) {
+function roomLights(room: Room, theme: number, accent: string, terrain: Terrain) {
   const center = new Vector3(...room.at)
   const span = Math.min(room.size[0], room.size[2])
   const dir = room.rotation % 2 === 0 ? 2 : 0
@@ -64,6 +80,8 @@ function roomLights(room: Room, theme: number, accent: string) {
     power: power * 0.46,
     reach,
   })
+  // Im gewölbten Raum dürfen Lichter nicht hinter der Wand sitzen.
+  for (const { p } of lights) for (let i = 0; i < 12 && terrain.at(p) < 2; i++) p.lerp(center, 0.12)
   return lights
 }
 
@@ -75,14 +93,17 @@ function contains(p: Vector3, center: Vector3, half: Vector3) {
   )
 }
 
-function nearPassage(p: Vector3, passage: Passage) {
+function nearPassage(p: Vector3, passage: Passage, slack: number) {
   if (
     Math.abs(p.getComponent(passage.direction) - passage.center.getComponent(passage.direction)) >
     passage.start.distanceTo(passage.end) * 0.5 + 0.05
   )
     return false
   for (let i = 0; i < 3; i++) {
-    if (i !== passage.direction && Math.abs(p.getComponent(i) - passage.center.getComponent(i)) > 4.05)
+    if (
+      i !== passage.direction &&
+      Math.abs(p.getComponent(i) - passage.center.getComponent(i)) > 4.05 + slack
+    )
       return false
   }
   return true
@@ -110,6 +131,9 @@ export class Station {
   private readonly items: ItemModel[]
   private readonly lighting: PointLight[]
   private readonly materials: Materials
+  private readonly rock: Rock
+  private readonly pulse: MeshStandardMaterial
+  private readonly slack: number[]
   private readonly fog: Fog
   private readonly previousFog: Scene['fog']
   private readonly visibility: Uint8Array
@@ -127,6 +151,33 @@ export class Station {
   ) {
     const theme = level.theme
     this.materials = new Materials(theme, options.quality)
+    this.rock = new Rock(theme, options.quality)
+    const terrain = terrainOf(level)
+    const cave = caveMeshes(terrain, level)
+    const [bud, budGlow, budRough] = blooms[theme] ?? blooms[0]
+    this.pulse = this.materials.own(
+      new MeshStandardMaterial({
+        color: budGlow,
+        emissive: budGlow,
+        emissiveIntensity: 1.5,
+        roughness: 0.4,
+        vertexColors: true,
+      }),
+    )
+    const living: Living = {
+      rock: this.rock,
+      pulse: this.pulse,
+      bloom: this.materials.own(
+        new MeshStandardMaterial({
+          color: bud,
+          emissive: budGlow,
+          emissiveIntensity: 0.16,
+          roughness: budRough,
+          metalness: 0.08,
+          vertexColors: true,
+        }),
+      ),
+    }
     const primitives = new Primitives()
     const links = passages(level)
     this.visibility = new Uint8Array(level.rooms.length)
@@ -137,7 +188,7 @@ export class Station {
     scene.fog = this.fog
     scene.add(this.group)
     this.group.add(
-      new HemisphereLight(skyColors[theme] ?? skyColors[0], groundColors[theme] ?? groundColors[0], 2.2),
+      new HemisphereLight(skyColors[theme] ?? skyColors[0], groundColors[theme] ?? groundColors[0], theme === 0 ? 2.2 : 1.8),
     )
     this.lighting = Array.from(
       { length: options.quality === 0 ? 2 : 3 },
@@ -156,10 +207,20 @@ export class Station {
       })
     }
     this.rooms = level.rooms.map((room, index) => {
-      const { group, builder } = makeRoom(primitives, this.materials, level, index, links, options.quality)
+      const { group, builder } = makeRoom(
+        primitives,
+        this.materials,
+        living,
+        terrain,
+        level,
+        index,
+        links,
+        options.quality,
+      )
       const motions: Motion[] = []
-      landmarks(builder, primitives, this.materials, room, theme, index, group, motions)
+      landmarks(builder, primitives, this.materials, room, theme, index, group, motions, terrain.inset)
       builder.finish(group)
+      group.add(new Mesh(cave.rooms[index], this.rock.material))
       if (this.particles) this.addDust(room, group, index, options.particles)
       this.group.add(group)
       return {
@@ -167,13 +228,23 @@ export class Station {
         motions,
         center: new Vector3(...room.at),
         half: new Vector3(...room.size).multiplyScalar(0.5),
-        lights: roomLights(room, theme, this.materials.palette.accent),
+        lights: roomLights(room, theme, this.materials.palette.accent, terrain),
       }
     })
+    this.slack = links.map((_, index) => terrain.tunnels.find((t) => t.link === index)?.slack ?? 0)
     this.tunnels = links.map((passage, index) => {
       this.adjacent[passage.first].push(index)
       this.adjacent[passage.second].push(index)
-      const shell = makeTunnel(primitives, this.materials, level, passage)
+      const at = terrain.tunnels.findIndex((tunnel) => tunnel.link === index)
+      const shell = makeTunnel(
+        primitives,
+        this.materials,
+        living,
+        terrain,
+        terrain.tunnels[at],
+        options.quality,
+      )
+      if (at >= 0) shell.add(new Mesh(cave.tunnels[at], this.rock.material))
       const model = doorModel(primitives, this.materials, passage)
       this.group.add(shell, model.group)
       return { ...model, shell, passage }
@@ -208,7 +279,8 @@ export class Station {
 
   private updateArea(p: Vector3, doors?: Door[], initialize = false) {
     const room = this.findRoom(p)
-    const tunnel = room === -1 ? this.tunnels.findIndex((model) => nearPassage(p, model.passage)) : -1
+    const tunnel =
+      room === -1 ? this.tunnels.findIndex((model, i) => nearPassage(p, model.passage, this.slack[i])) : -1
     let changed = initialize || room !== this.room || tunnel !== this.tunnel
     for (let i = 0; i < this.tunnels.length; i++) {
       const passable = !this.tunnels[i].passage.link.door || (doors?.[i]?.open ?? 0) > 0.012
@@ -257,6 +329,8 @@ export class Station {
 
   update(s: State, dt: number) {
     this.time += dt
+    this.rock.update(this.time, s.escape > 0)
+    this.pulse.emissiveIntensity = 1.25 + 0.75 * Math.sin(this.time * 2.1)
     const { p } = s.player
     this.updateArea(p, s.doors)
     const target = this.room >= 0 ? this.room : this.tunnel >= 0 ? this.tunnels[this.tunnel].passage.first : 0
@@ -337,5 +411,6 @@ export class Station {
     this.particles?.map?.dispose()
     this.particles?.dispose()
     this.materials.dispose()
+    this.rock.dispose()
   }
 }

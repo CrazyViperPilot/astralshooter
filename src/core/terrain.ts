@@ -19,6 +19,8 @@ export interface Tunnel extends Box {
 }
 type Pocket = { a: XYZ; b: XYZ; radius: number }
 type Blob = { at: XYZ; radius: number }
+/** Rechteckige Nische in Raumkoordinaten für Maschinen an der Stirnwand. */
+type Niche = Box
 interface Chamber extends Box {
   room: Room
   index: number
@@ -26,6 +28,7 @@ interface Chamber extends Box {
   round: number
   pockets: Pocket[]
   blobs: Blob[]
+  niches: Niche[]
 }
 
 /** Freier Radius entlang jeder Gangachse. Der größte Gegner fliegt mit 2,6 m Radius. */
@@ -37,6 +40,9 @@ const block = 16
 const side = block + 1
 const margin = 3
 
+// Deutlich schneller als Math.hypot, das hier millionenfach liefe.
+const length3 = (x: number, y: number, z = 0) => Math.sqrt(x * x + y * y + z * z)
+
 const smoothMax = (a: number, b: number, k: number) => {
   const h = Math.max(0, k - Math.abs(a - b))
   return Math.max(a, b) + (h * h) / (4 * k)
@@ -45,17 +51,37 @@ const smoothMax = (a: number, b: number, k: number) => {
 /** Rundung der Kammern, Wandrelief und größte Einbuchtung je Umgebungsthema. */
 const shapes = [
   { round: 0.12, relief: 0 },
-  { round: 0.72, relief: 3 },
-  { round: 0.5, relief: 2.8 },
-  { round: 0.8, relief: 2.9 },
-  { round: 0.96, relief: 2 },
-  { round: 0.86, relief: 2.6 },
+  { round: 0.7, relief: 3.8 },
+  { round: 0.5, relief: 3.5 },
+  { round: 0.78, relief: 3.6 },
+  { round: 0.94, relief: 2.7 },
+  { round: 0.84, relief: 3.2 },
 ]
 
 function gap(a: Box, b: Box): number {
   let distance = -Infinity
   for (let i = 0; i < 3; i++) distance = Math.max(distance, a.min[i] - b.max[i], b.min[i] - a.max[i])
   return distance
+}
+
+/** Maße der Maschinen an der Stirnwand. Grafik und Gelände nutzen dieselben Werte. */
+export function machineWall(room: Room) {
+  const axis = room.rotation % 2 === 0 ? 2 : 0
+  const across = axis === 2 ? 0 : 2
+  const width = room.size[across]
+  const height = room.size[1]
+  const machine = Math.min(8.5, (width - 8.8) * 0.45)
+  const crowned = height >= 30 && ['smelter', 'foundry', 'singularity'].includes(room.decor)
+  return {
+    axis,
+    across,
+    sign: room.rotation < 2 ? -1 : 1,
+    width,
+    height,
+    machine,
+    offset: Math.min(width * 0.5 - machine * 0.5 - 0.4, 4.62 + machine * 0.5),
+    crown: crowned ? Math.min(8.7, height * 0.205, width * 0.22) : 0,
+  }
 }
 
 /**
@@ -95,6 +121,7 @@ export class Terrain {
         round: Math.min(...half) * this.shape.round,
         pockets: [],
         blobs: [],
+        niches: [],
       }
     })
     const indices = new Map(level.rooms.map((room, i) => [room.id, i]))
@@ -161,7 +188,10 @@ export class Terrain {
     for (const item of level.items) keep(item.at, item.type === 'exit' || item.type === 'factory' ? 3.6 : 2.3)
     for (const enemy of level.enemies)
       keep(enemy.at, ['forge', 'queen', 'core'].includes(enemy.kind) ? 3.6 : 2.2)
-    if (this.theme === 0) this.chambers.forEach((chamber) => this.breach(chamber))
+    this.chambers.forEach((chamber) => {
+      if (this.theme === 0) this.breach(chamber)
+      else this.carve(chamber)
+    })
   }
 
   /** Außenposten: Fels bricht an Kanten und Ecken durch die Verkleidung. */
@@ -181,6 +211,31 @@ export class Terrain {
     }
   }
 
+  /** Hält die Maschinen an der Stirnwand frei, statt sie im Fels zu begraben. */
+  private carve(chamber: Chamber) {
+    const { room } = chamber
+    const wall = machineWall(room)
+    const add = (u: number, v0: number, v1: number, half: number) => {
+      const min = [...room.at] as XYZ
+      const max = [...room.at] as XYZ
+      min[wall.across] += u - half
+      max[wall.across] += u + half
+      min[1] += v0
+      max[1] += v1
+      const plane = room.at[wall.axis] + wall.sign * (room.size[wall.axis] / 2)
+      min[wall.axis] = wall.sign > 0 ? plane - 7 : plane + this.inset
+      max[wall.axis] = wall.sign > 0 ? plane - this.inset : plane + 7
+      chamber.niches.push({ min, max })
+    }
+    if (wall.machine >= 1.8)
+      for (const s of [-1, 1])
+        add(s * wall.offset, -wall.height * 0.37, wall.height * 0.27, wall.machine / 2 + 0.35)
+    if (wall.crown) {
+      const v = wall.height / 2 - wall.crown - 0.86
+      add(0, v - wall.crown, Math.min(v + wall.crown, wall.height / 2 - 1), wall.crown * 1.02)
+    }
+  }
+
   private relief(chamber: Chamber, x: number, y: number, z: number): number {
     const { room, index } = chamber
     const seed = this.theme * 19 + 5
@@ -191,8 +246,8 @@ export class Terrain {
         // Geschichteter Fels mit herausgesprengten Taschen.
         const layer = y * 0.42 + noise(x * 0.06, y * 0.06, z * 0.06, 8) * 3
         const strata = Math.abs(layer - Math.floor(layer) - 0.5) * 2
-        const rough = 0.5 + 0.5 * noise(x * 0.24, y * 0.3, z * 0.24, seed + 1)
-        return 1.85 * clamp(large) + 0.5 * strata * strata + 0.65 * clamp(rough)
+        const rough = 1 - Math.abs(noise(x * 0.19, y * 0.23, z * 0.19, seed + 1)) * 1.9
+        return 1.8 * clamp(large) + 0.6 * strata * strata + 1.35 * clamp(rough)
       }
       case 2: {
         // Basaltsäulen mit gestuften Köpfen.
@@ -202,27 +257,27 @@ export class Terrain {
         const column = Math.round(x / size - shift)
         const dx = x / size - shift - column
         const dz = z / size - row * 0.866
-        const edge = smoothstep(0.32, 0.56, Math.hypot(dx, dz))
-        return 1.35 * clamp(large) + 1.45 * hash01(column, row, y > room.at[1] ? 1 : 0, 3) * (1 - edge * 0.55)
+        const edge = smoothstep(0.32, 0.56, length3(dx, dz))
+        return 1.6 * clamp(large) + 1.9 * hash01(column, row, y > room.at[1] ? 1 : 0, 3) * (1 - edge * 0.55)
       }
       case 3: {
         // Glatte Eiswellen mit scharfen Graten.
         const ridge = 1 - Math.abs(noise(x * 0.13, y * 0.09, z * 0.13, seed + 1)) * 1.8
         const flow = 0.5 + 0.5 * Math.sin(y * 0.7 + noise(x * 0.11, 0, z * 0.11, 4) * 5)
-        return 1.45 * clamp(large) + 1.05 * clamp(ridge) ** 2 + 0.4 * flow
+        return 1.7 * clamp(large) + 1.5 * clamp(ridge) ** 2 + 0.4 * flow
       }
       case 4: {
         // Rippen quer zur längeren Raumachse.
         const s = (chamber.long === 0 ? x - room.at[0] : z - room.at[2]) + noise(x * 0.1, y * 0.1, z * 0.1, 6)
         const rib = Math.max(0, Math.cos((s * Math.PI * 2) / 6.4)) ** 5
-        return 0.95 * clamp(large) + 1.05 * rib
+        return 1.1 * clamp(large) + 1.6 * rib
       }
       case 5: {
         // Verdrillte Grate, die sich um die Raumachse winden.
         const u = chamber.long === 0 ? z - room.at[2] : x - room.at[0]
         const s = chamber.long === 0 ? x : z
         const turn = Math.atan2(y - room.at[1], u) * 5 + s * 0.24 + noise(x * 0.07, y * 0.07, z * 0.07, 2) * 3
-        return 1.1 * clamp(large) + 1.5 * (0.5 + 0.5 * Math.sin(turn + index)) ** 3
+        return 1.2 * clamp(large) + 2 * (0.5 + 0.5 * Math.sin(turn + index)) ** 3
       }
       default:
         return 0
@@ -231,32 +286,34 @@ export class Terrain {
 
   private chamberAt(chamber: Chamber, x: number, y: number, z: number): number {
     const { min, max, round } = chamber
-    const p = [x, y, z]
-    let edge = Infinity
-    let outside = 0
-    let deepest = -Infinity
-    for (let i = 0; i < 3; i++) {
-      const wall = Math.min(p[i] - min[i], max[i] - p[i])
-      edge = Math.min(edge, wall)
-      const q = round + this.inset - wall
-      deepest = Math.max(deepest, q)
-      if (q > 0) outside += q * q
-    }
+    const wx = Math.min(x - min[0], max[0] - x)
+    const wy = Math.min(y - min[1], max[1] - y)
+    const wz = Math.min(z - min[2], max[2] - z)
+    const edge = Math.min(wx, wy, wz)
     if (edge < -margin) return solid
     const wall = edge - this.inset
-    let depth = round - Math.min(deepest, 0) - Math.sqrt(outside)
+    const reach = round + this.inset
+    let depth =
+      round -
+      Math.min(reach - edge, 0) -
+      length3(Math.max(0, reach - wx), Math.max(0, reach - wy), Math.max(0, reach - wz))
     const { relief } = this.shape
     if (relief && depth < relief + 5 && depth > -1) {
       depth -= this.relief(chamber, x, y, z) * (1 - smoothstep(relief + 2, relief + 5, depth))
       depth = Math.min(depth, wall)
     }
+    for (const { min, max } of chamber.niches) {
+      const free = Math.min(x - min[0], max[0] - x, y - min[1], max[1] - y, z - min[2], max[2] - z)
+      if (free > solid) depth = smoothMax(depth, free, 1.4)
+    }
     if (chamber.blobs.length) {
       const bump =
         noise(x * 0.33, y * 0.33, z * 0.33, 40) * 1.1 + noise(x * 0.16, y * 0.16, z * 0.16, 41) * 1.7
       for (const { at, radius } of chamber.blobs)
-        depth = Math.min(depth, Math.hypot(x - at[0], y - at[1], z - at[2]) - radius + bump)
+        depth = Math.min(depth, length3(x - at[0], y - at[1], z - at[2]) - radius + bump)
     }
     for (const { a, b, radius } of chamber.pockets) {
+      if (depth > radius + 1.2) continue
       const dx = b[0] - a[0]
       const dy = b[1] - a[1]
       const dz = b[2] - a[2]
@@ -264,31 +321,40 @@ export class Terrain {
       const t = length
         ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / length))
         : 0
-      const free = radius - Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t)
+      const free = radius - length3(x - a[0] - dx * t, y - a[1] - dy * t, z - a[2] - dz * t)
       // Taschen reichen bis zum Raumquader, damit auch Objekte dicht an der Wand erreichbar bleiben.
       if (free > solid) depth = smoothMax(depth, Math.min(free, edge), 1.2)
     }
     return depth
   }
 
-  private tunnelAt(tunnel: Tunnel, x: number, y: number, z: number): number {
-    const { axis, center, from, to, start, end, slack, link } = tunnel
-    const p = [x, y, z]
-    const s = p[axis]
-    if (s < start - margin || s > end + margin) return solid
-    const u = p[axis === 0 ? 1 : 0] - center[axis === 0 ? 1 : 0]
-    const v = p[axis === 2 ? 1 : 2] - center[axis === 2 ? 1 : 2]
-    const cap = Math.min(s - start, end - s)
-    const core = Math.min(coreRadius - Math.hypot(u, v), cap)
-    if (s < from - 2 || s > to + 2) return Math.max(solid, core)
+  /** Seitliche Auslenkung und Nennradius eines Gangs an einer Stelle seiner Achse. */
+  sway(tunnel: Tunnel, s: number): { u: number; v: number; free: number } {
+    const { center, axis, from, to, slack, link } = tunnel
     const span = to - from
-    const middle = Math.abs(s - center[axis])
-    const free = tunnel.door ? smoothstep(1, Math.min(4.5, span * 0.4 + 1), middle) : 1
+    const free = tunnel.door ? smoothstep(1, Math.min(4.5, span * 0.4 + 1), Math.abs(s - center[axis])) : 1
     const ends = smoothstep(0, Math.min(5, span * 0.4), Math.min(s - from, to - s))
-    const sway = slack * free * ends
+    const sway = slack * free * ends * 0.9
     const phase = link * 2.4
-    const du = sway * Math.sin((s - from) * 0.33 + phase) * 0.9
-    const dv = sway * Math.cos((s - from) * 0.27 + phase * 1.7) * 0.9
+    return {
+      u: sway * Math.sin((s - from) * 0.33 + phase),
+      v: sway * Math.cos((s - from) * 0.27 + phase * 1.7),
+      free,
+    }
+  }
+
+  private tunnelAt(tunnel: Tunnel, x: number, y: number, z: number): number {
+    const { axis, center, from, to, start, end } = tunnel
+    const s = axis === 0 ? x : axis === 1 ? y : z
+    if (s < start - margin || s > end + margin) return solid
+    const u = axis === 0 ? y - center[1] : x - center[0]
+    const v = axis === 2 ? y - center[1] : z - center[2]
+    if (Math.abs(u) > 10 || Math.abs(v) > 10) return solid
+    const core = Math.min(coreRadius - length3(u, v), s - start, end - s)
+    if (s < from - 2 || s > to + 2) return Math.max(solid, core)
+    const { u: du, v: dv, free } = this.sway(tunnel, s)
+    const off = length3(u - du, v - dv)
+    if (off > 8) return Math.max(solid, core)
     const wave =
       this.theme === 0
         ? 0.45
@@ -296,7 +362,7 @@ export class Terrain {
           0.35 * noise(x * 0.3, y * 0.3, z * 0.3, 70 + this.theme) +
           (this.theme === 4 ? 0.35 * Math.cos((s * Math.PI * 2) / 4) : 0)
     const radius = doorRadius + (tubeRadius + wave - doorRadius) * free
-    const tube = radius - Math.hypot(u - du, v - dv)
+    const tube = radius - off
     return Math.max(solid, smoothMax(tube, core, 0.6))
   }
 
@@ -349,7 +415,7 @@ export class Terrain {
           const at = a + wide * (b + wide * c)
           const value = raw[at]
           const steep =
-            Math.hypot(
+            length3(
               raw[at + 1] - raw[at - 1],
               raw[at + wide] - raw[at - wide],
               raw[at + wide * wide] - raw[at - wide * wide],
@@ -423,6 +489,17 @@ export class Terrain {
       this.distance(x, y, z + e) - this.distance(x, y, z - e),
     )
     return out.lengthSq() > 1e-10 ? out.normalize() : out.set(0, 0, 0)
+  }
+
+  /** Punkt auf der gewundenen Mittellinie eines Gangs. */
+  path(tunnel: Tunnel, s: number, out = new Vector3()): Vector3 {
+    const { u, v } = this.sway(tunnel, s)
+    const { axis } = tunnel
+    out.set(...tunnel.center).setComponent(axis, s)
+    const first = axis === 0 ? 1 : 0
+    const second = axis === 2 ? 1 : 2
+    out.setComponent(first, out.getComponent(first) + u)
+    return out.setComponent(second, out.getComponent(second) + v)
   }
 
   /** Erster Wandabstand entlang einer Richtung. */

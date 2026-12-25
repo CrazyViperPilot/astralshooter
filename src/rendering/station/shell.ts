@@ -3,7 +3,10 @@ import { at, axis, Builder, frame } from './builder'
 import type { Frame, Primitives } from './builder'
 import type { Materials } from './materials'
 import { seeded } from './materials'
+import type { Terrain, Tunnel } from '../../core/terrain'
 import type { Level, Link, Room } from '../../core/types'
+import { growRoom, growTunnel, hoop, mount } from './growth'
+import type { Living } from './growth'
 
 export interface Passage {
   link: Link
@@ -274,33 +277,109 @@ function gate(
   if (!secret) {
     const v = vertical ? 5.23 : 5.17
     builder.box(m.rubber, f, 0, v, 0.24, 7.8, 1.38, 0.41)
-    builder.plane(
-      m.sign(
-        target.name,
-        link.door === 'mission'
-          ? 'Freigabe erforderlich'
-          : link.door === 'red'
-            ? 'Zugangskarte Rot'
-            : link.door === 'blue'
-              ? 'Zugangskarte Blau'
-              : vertical
-                ? 'Schachtverbindung'
-                : 'Druckschleuse',
-        room.light,
-      ),
-      f,
-      0,
-      v,
-      0.47,
-      7.54,
-      1.12,
-    )
+    builder.plane(m.sign(target.name, access(link, vertical), room.light), f, 0, v, 0.47, 7.54, 1.12)
   }
+}
+
+/** Name und Türstatus für das Schild über einer Öffnung. */
+const access = (link: Link, vertical: boolean) =>
+  link.door === 'mission'
+    ? 'Freigabe erforderlich'
+    : link.door === 'red'
+      ? 'Zugangskarte Rot'
+      : link.door === 'blue'
+        ? 'Zugangskarte Blau'
+        : vertical
+          ? 'Schachtverbindung'
+          : 'Druckschleuse'
+
+/** Stahlring in der Mündung eines Gangs samt Wegweiser an der Felswand. */
+function mouth(
+  b: Builder,
+  m: Materials,
+  terrain: Terrain,
+  tunnel: Tunnel,
+  room: Room,
+  target: Room,
+  link: Link,
+) {
+  const { axis: direction } = tunnel
+  const into = room.at[direction] < tunnel.center[direction] ? -1 : 1
+  const edge = into < 0 ? tunnel.from : tunnel.to
+  const inward = axis(direction, into)
+  const p = new Vector3(...tunnel.center)
+  const upright = direction === 1 ? axis(2) : axis(1)
+  const beside = new Vector3().crossVectors(upright, inward)
+  const probe = new Vector3()
+  const width = (s: number) => {
+    p.setComponent(direction, s)
+    let sum = 0
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4
+      probe.copy(upright).multiplyScalar(Math.cos(angle)).addScaledVector(beside, Math.sin(angle))
+      sum += Math.min(7, terrain.reach(p, probe, 7))
+    }
+    return sum / 8
+  }
+  let s = edge
+  for (let step = 0; step < 4.5; step += 0.5) if (width(edge + into * step) < 4.6) s = edge + into * step
+  p.setComponent(direction, s)
+  const secret = link.door === 'secret'
+  const color = link.door === 'red' ? m.red : link.door === 'blue' ? m.blue : m.white
+  hoop(b, terrain, p, axis(direction), 18, (f, w, k) => {
+    b.box(m.rubber, f, 0, 0, 0.05, w * 1.1, 1.15, 0.6, 0.8)
+    b.box(secret ? m.dark : m.trim, f, 0, 0, 0.33, w * 1.04, 0.72, 0.16, 0.9)
+    if (secret) return
+    b.box(m.paint, f, 0, 0, 0.45, w * (k % 3 ? 0.5 : 0.98), 0.5, 0.14)
+    if (k % 3 === 1) b.box(color, f, 0, 0, 0.54, w * 0.72, 0.13, 0.07)
+    else bolt(b, m, f, 0, 0, 0.55, 0.08)
+  })
+  if (secret) return
+  // Schild auf Auslegern, ausgerichtet zum Raum
+  const from = new Vector3(...tunnel.center).addScaledVector(upright, 5.5)
+  from.setComponent(direction, edge + into * Math.min(8, room.size[direction] / 2))
+  if (terrain.at(from) < 0.4) return
+  const back = inward.clone().negate()
+  const depth = terrain.reach(from, back, 12)
+  const plate = from.clone().addScaledVector(back, Math.max(0, depth - 0.75))
+  const f = frame(plate, new Vector3().crossVectors(upright, inward), upright)
+  for (const x of [-1, 1]) b.tube(m.dark, at(f, x * 2.3, 0, -0.1), at(f, x * 2.3, 0.35, -2.2), 0.13)
+  b.box(m.rubber, f, 0, 0, 0, 6.5, 1.22, 0.3)
+  b.box(m.trim, f, 0, -0.66, 0.05, 6.5, 0.09, 0.36, 0.8)
+  b.plane(m.sign(target.name, access(link, direction === 1), room.light), f, 0, 0, 0.17, 6.2, 1.02)
+}
+
+function lamps(b: Builder, m: Materials, terrain: Terrain, room: Room, quality: number) {
+  const center = new Vector3(...room.at)
+  const direction = new Vector3()
+  const powered = room.decor !== 'blackout'
+  const count = quality ? 10 : 7
+  for (const [height, turn] of [
+    [0.62, 0],
+    [-0.5, 0.5],
+  ])
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + turn) / count) * Math.PI * 2
+      direction
+        .set(Math.cos(angle) * room.size[0], height * room.size[1], Math.sin(angle) * room.size[2])
+        .normalize()
+      const f = mount(terrain, center, direction)
+      const open = terrain.tunnels.some((tunnel) =>
+        [0, 1, 2].every((k) =>
+          k === tunnel.axis
+            ? f.origin.getComponent(k) > tunnel.start && f.origin.getComponent(k) < tunnel.end
+            : Math.abs(f.origin.getComponent(k) - tunnel.center[k]) < 5,
+        ),
+      )
+      if (!open) fixture(b, m, f, 0, 0, 0.04, height > 0 ? 2.1 : 1.1, false, powered)
+    }
 }
 
 export function makeRoom(
   primitives: Primitives,
   m: Materials,
+  living: Living,
+  terrain: Terrain,
   level: Level,
   index: number,
   links: Passage[],
@@ -309,6 +388,31 @@ export function makeRoom(
   const room = level.rooms[index]
   const group = new Group()
   const b = new Builder(primitives)
+  if (terrain.theme === 0) clad(b, m, terrain, level, index, links, quality)
+  else {
+    for (const tunnel of terrain.tunnels) {
+      const link = level.links[tunnel.link]
+      if (link.a !== room.id && link.b !== room.id) continue
+      const target = level.rooms.find((entry) => entry.id === (link.a === room.id ? link.b : link.a))
+      if (target) mouth(b, m, terrain, tunnel, room, target, link)
+    }
+    lamps(b, m, terrain, room, quality)
+  }
+  growRoom(b, m, living, terrain, level, index, quality)
+  return { group, builder: b }
+}
+
+/** Außenposten: ebene Verkleidung, durch die stellenweise Fels bricht. */
+function clad(
+  b: Builder,
+  m: Materials,
+  terrain: Terrain,
+  level: Level,
+  index: number,
+  links: Passage[],
+  quality: number,
+) {
+  const room = level.rooms[index]
   const rand = seeded((index + 17) * 7231 + level.theme * 83)
   for (let dir = 0; dir < 3; dir++)
     for (const sign of [-1, 1]) {
@@ -317,7 +421,11 @@ export function makeRoom(
           link.direction === dir &&
           ((link.first === index && link.sign === sign) || (link.second === index && link.sign === -sign)),
       )
-      const f = face(new Vector3(...room.at).addScaledVector(axis(dir, sign), room.size[dir] / 2), dir, sign)
+      const f = face(
+        new Vector3(...room.at).addScaledVector(axis(dir, sign), room.size[dir] / 2 - terrain.inset),
+        dir,
+        sign,
+      )
       const w = room.size[dir === 0 ? 2 : 0]
       const h = room.size[dir === 1 ? 2 : 1]
       const kind = dir !== 1 ? 2 : sign < 0 ? 1 : 0
@@ -365,47 +473,20 @@ export function makeRoom(
         }
       }
     }
-  return { group, builder: b }
 }
 
-export function makeTunnel(primitives: Primitives, m: Materials, level: Level, passage: Passage) {
+export function makeTunnel(
+  primitives: Primitives,
+  m: Materials,
+  living: Living,
+  terrain: Terrain,
+  tunnel: Tunnel | undefined,
+  quality: number,
+) {
   const group = new Group()
+  if (!tunnel) return group
   const b = new Builder(primitives)
-  const length = passage.start.distanceTo(passage.end)
-  if (length < 0.01) return group
-  const room = level.rooms[passage.first]
-  const ramp = passage.direction === 1
-  const along = axis(passage.direction, passage.sign)
-  for (let side = 0; side < 3; side++) {
-    if (side === passage.direction) continue
-    for (const sign of [-1, 1]) {
-      const normal = axis(side, -sign)
-      const right = new Vector3().crossVectors(along, normal)
-      const f = frame(passage.center.clone().addScaledVector(normal, -4), right, along)
-      b.box(m.rubber, f, 0, 0, -0.22, 8.33, length, 0.38, 0.84, 0, 2, Math.ceil(length / 4))
-      const panels = Math.max(1, Math.ceil(length / 3))
-      for (let i = 0; i < panels; i++) {
-        const h = length / panels
-        const v = (i + 0.5 - panels * 0.5) * h
-        const mat = m.plates[room.material] ?? m.steel
-        b.box(m.dark, f, 0, v, -0.13, 7.88, h - 0.075, 0.32, side === 1 ? 0.79 : 1)
-        b.plate(mat, f, 0, v, 0.038, 7.71, h - 0.14, side === 1 ? 0.74 : 0.92)
-        for (const x of [-1, 1]) {
-          b.box(m.paint, f, x * 2.85, v, 0.102, 1.18, h - 0.14, 0.13, 0.82)
-          b.box(m.rubber, f, x * 2.85, v, 0.203, 0.53, h - 0.26, 0.18, 0.78)
-        }
-        b.box(m.trim, f, 0, v - h / 2 + 0.074, 0.098, 7.72, 0.143, 0.17, 0.82)
-        b.box(m.dark, f, 0, v - h / 2 + 0.175, 0.093, 7.65, 0.098, 0.15, 0.78)
-        if (i % 2 === 0) fixture(b, m, f, side === 1 ? 2.85 : 0, v, 0.113, Math.min(1.9, h - 0.35), true)
-        if (i % 2 === 0 && ramp) fixture(b, m, f, -2.85, v, 0.113, Math.min(1.9, h - 0.35), true)
-      }
-      for (const x of [-1, 1]) {
-        b.box(m.rubber, f, x * 3.71, 0, 0.18, 0.39, length, 0.56, 0.81)
-        b.box(m.brass, f, x * 3.57, 0, 0.47, 0.074, length - 0.06, 0.04, 0.88)
-        b.box(m.warning, f, x * 3.48, 0, 0.105, 0.17, length, 0.062, 0.73, 0, 1, Math.ceil(length / 2))
-      }
-    }
-  }
+  growTunnel(b, m, living, terrain, tunnel, quality)
   b.finish(group)
   return group
 }

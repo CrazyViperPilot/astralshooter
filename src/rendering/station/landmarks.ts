@@ -3,6 +3,7 @@ import { at, axis, Builder, frame } from './builder'
 import type { Frame, Primitives } from './builder'
 import { face, fixture } from './shell'
 import type { Materials } from './materials'
+import { machineWall } from '../../core/terrain'
 import type { Room } from '../../core/types'
 
 export interface Motion {
@@ -220,8 +221,15 @@ function prism(b: Builder, m: Materials, f: Frame, u: number, v: number, w: numb
   )
 }
 
-function energyCrown(b: Builder, m: Materials, f: Frame, width: number, height: number, theme: number) {
-  const radius = Math.min(8.7, height * 0.205, width * 0.22)
+function energyCrown(
+  b: Builder,
+  m: Materials,
+  f: Frame,
+  radius: number,
+  width: number,
+  height: number,
+  theme: number,
+) {
   const v = height * 0.5 - radius - 0.86
   for (const s of [-1, 1]) {
     b.tube(m.rubber, at(f, s * radius * 1.04, v, 1.42), at(f, s * width * 0.43, v, 1.42), 0.72)
@@ -385,20 +393,18 @@ export function landmarks(
   index: number,
   group: Group,
   motions: Motion[],
+  inset: number,
 ) {
-  const dir = room.rotation % 2 === 0 ? 2 : 0
-  const sign = room.rotation < 2 ? -1 : 1
-  const f = face(new Vector3(...room.at).addScaledVector(axis(dir, sign), room.size[dir] * 0.5), dir, sign)
-  const width = room.size[dir === 2 ? 0 : 2]
-  const height = room.size[1]
+  const { axis: dir, sign, width, height, machine: twinWidth, offset: p, crown } = machineWall(room)
+  // Die Maschinen stehen in Nischen, die das Gelände an derselben Stelle ausspart.
+  const plane = room.size[dir] * 0.5 - inset
+  const f = face(new Vector3(...room.at).addScaledVector(axis(dir, sign), plane), dir, sign)
   const low = -height * 0.5
   const high = height * 0.5
   const n = (index + 1).toString().padStart(2, '0')
-  const twinWidth = Math.min(8.5, (width - 8.8) * 0.45)
-  const p = Math.min(width * 0.5 - twinWidth * 0.5 - 0.4, 4.62 + twinWidth * 0.5)
   if (room.decor === 'shaft' && height >= 24 && width >= 21) shaftMachinery(b, m, f, width, height)
-  if (height >= 30 && ['smelter', 'foundry', 'singularity'].includes(room.decor)) {
-    energyCrown(b, m, f, width, height, theme)
+  if (crown) {
+    energyCrown(b, m, f, crown, width, height, theme)
   }
   if (twinWidth >= 1.8) {
     for (const side of [-1, 1]) {
