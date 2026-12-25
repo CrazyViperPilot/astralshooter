@@ -20,4 +20,4 @@ Alle sechs parallelen Entwicklungsaufträge sind beendet. Die Hauptsitzung koord
 - [ ] Neue Stationen und Gegner auf Quest 3 und Spiele-PC auf Bildrate und Lesbarkeit prüfen
 - [x] Kampagne „Niemand bleibt unter Tage“ mit neun Missionen, Funk, Epilog und Chronik umsetzen
 - [ ] Geschichte von menschlichen Spielern durchspielen lassen und Tempo und Verständlichkeit prüfen
-- [ ] Veröffentlichung der Kampagne auf GitHub Pages freigeben lassen
+- [x] Kampagne nach Freigabe auf GitHub Pages veröffentlichen
