@@ -1,5 +1,7 @@
 import { Vector3 } from 'three'
 import type { Vector3 as V } from 'three'
+import { terrainOf } from './terrain'
+import type { Terrain } from './terrain'
 import type { Door, Level, Link, Room } from './types'
 
 type Axis = 'x' | 'y' | 'z'
@@ -22,8 +24,12 @@ type Portal = {
 const axes: Axis[] = ['x', 'y', 'z']
 const epsilon = 1e-7
 const skin = 1e-5
+// Spielraum für Schiffe, die an der Wand anliegen.
+const touch = 0.03
 const portalHalfWidth = 4
 const approachRadius = 1.1
+// Wegpunkte liegen hinter dem Wandrelief im Raum.
+const approachDepth = 4
 
 const pointIn = (p: V, b: Bounds, r = -epsilon) =>
   p.x >= b.min.x + r &&
@@ -32,62 +38,6 @@ const pointIn = (p: V, b: Bounds, r = -epsilon) =>
   p.y <= b.max.y - r &&
   p.z >= b.min.z + r &&
   p.z <= b.max.z - r
-
-function overlapsFace(face: Face, b: Bounds): boolean {
-  const { axis, inward } = face
-  const plane = face.min[axis]
-  return inward < 0
-    ? b.min[axis] <= plane + epsilon && b.max[axis] > plane + epsilon
-    : b.max[axis] >= plane - epsilon && b.min[axis] < plane - epsilon
-}
-
-// A wall is the external boundary of the room/tunnel union. At a join, remove
-// only the rectangle covered by the adjacent volume, leaving the portal rim.
-function exposedFaces(boxes: Bounds[]): Face[] {
-  const faces: Face[] = []
-  for (const box of boxes) {
-    for (const axis of axes) {
-      const [u, v] = axes.filter((other) => other !== axis)
-      for (const inward of [1, -1]) {
-        const min = box.min.clone()
-        const max = box.max.clone()
-        min[axis] = max[axis] = inward > 0 ? box.min[axis] : box.max[axis]
-        let pieces: Face[] = [{ min, max, axis, inward }]
-        for (const other of boxes) {
-          if (other === box || !overlapsFace({ min, max, axis, inward }, other)) continue
-          const uncovered: Face[] = []
-          for (const piece of pieces) {
-            const u0 = Math.max(piece.min[u], other.min[u])
-            const u1 = Math.min(piece.max[u], other.max[u])
-            const v0 = Math.max(piece.min[v], other.min[v])
-            const v1 = Math.min(piece.max[v], other.max[v])
-            if (u1 - u0 <= epsilon || v1 - v0 <= epsilon) {
-              uncovered.push(piece)
-              continue
-            }
-            const add = (a: number, b: number, c: number, d: number) => {
-              if (b - a <= epsilon || d - c <= epsilon) return
-              const min = piece.min.clone()
-              const max = piece.max.clone()
-              min[u] = a
-              max[u] = b
-              min[v] = c
-              max[v] = d
-              uncovered.push({ min, max, axis, inward })
-            }
-            add(piece.min[u], u0, piece.min[v], piece.max[v])
-            add(u1, piece.max[u], piece.min[v], piece.max[v])
-            add(u0, u1, piece.min[v], v0)
-            add(u0, u1, v1, piece.max[v])
-          }
-          pieces = uncovered
-        }
-        faces.push(...pieces)
-      }
-    }
-  }
-  return faces
-}
 
 function sweepFace(start: V, delta: V, radius: number, face: Face, nearest: number): Contact | undefined {
   const { axis, min, max } = face
@@ -167,11 +117,12 @@ function sweepFace(start: V, delta: V, radius: number, face: Face, nearest: numb
 export class World {
   private readonly rooms: Bounds[]
   private readonly boxes: Bounds[]
-  private readonly walls: Face[]
+  private readonly terrain: Terrain
   readonly portals: Portal[]
   private readonly connections: Portal[][]
 
   constructor(readonly level: Level) {
+    this.terrain = terrainOf(level)
     this.rooms = level.rooms.map((room) => {
       const center = new Vector3(...room.at)
       const half = new Vector3(...room.size).multiplyScalar(0.5)
@@ -203,13 +154,19 @@ export class World {
       const face: Face = { min, max, axis, inward: 0 }
       const fromSide = center.clone()
       const toSide = center.clone()
-      fromSide[axis] = edgeA - sign * Math.min(2, Math.abs(edgeA - a[axis]))
-      toSide[axis] = edgeB + sign * Math.min(2, Math.abs(edgeB - b[axis]))
+      fromSide[axis] = edgeA - sign * Math.min(approachDepth, Math.abs(edgeA - a[axis]))
+      toSide[axis] = edgeB + sign * Math.min(approachDepth, Math.abs(edgeB - b[axis]))
       const portal: Portal = { link, index, from, to, axis, center, fromSide, toSide, face }
       if ((edgeB - edgeA) * sign > epsilon) {
         const tunnel = { min: min.clone(), max: max.clone() }
         tunnel.min[axis] = Math.min(edgeA, edgeB)
         tunnel.max[axis] = Math.max(edgeA, edgeB)
+        const slack = this.terrain.tunnels.find((entry) => entry.link === index)?.slack ?? 0
+        for (const other of axes) {
+          if (other === axis) continue
+          tunnel.min[other] -= slack
+          tunnel.max[other] += slack
+        }
         this.boxes.push(tunnel)
         portal.tunnel = tunnel
       }
@@ -217,7 +174,6 @@ export class World {
       this.connections[from].push(portal)
       this.connections[to].push(portal)
     }
-    this.walls = exposedFaces(this.boxes)
   }
 
   room(p: V): Room | undefined {
@@ -247,28 +203,42 @@ export class World {
     return { ...face, min }
   }
 
-  private sweep(start: V, delta: V, radius: number, doors: Door[]): Contact | undefined {
-    let hit: Contact | undefined
-    const padding = radius + epsilon
-    const x0 = start.x + Math.min(0, delta.x) - padding,
-      x1 = start.x + Math.max(0, delta.x) + padding
-    const y0 = start.y + Math.min(0, delta.y) - padding,
-      y1 = start.y + Math.max(0, delta.y) + padding
-    const z0 = start.z + Math.min(0, delta.z) - padding,
-      z1 = start.z + Math.max(0, delta.z) + padding
-    for (const face of this.walls) {
-      if (
-        face.min.z > z1 ||
-        face.max.z < z0 ||
-        face.min.x > x1 ||
-        face.max.x < x0 ||
-        face.min.y > y1 ||
-        face.max.y < y0
-      )
-        continue
-      const next = sweepFace(start, delta, radius, face, hit?.time ?? 1)
-      if (next && (!hit || next.time < hit.time)) hit = next
+  private wallHit(start: V, delta: V, radius: number, limit: number): Contact | undefined {
+    const length = delta.length()
+    if (length < epsilon) return
+    const p = start.clone()
+    const normal = new Vector3()
+    let before = 0
+    let travelled = 0
+    const end = length * limit
+    while (true) {
+      const free = this.terrain.at(p) - radius
+      if (free <= skin) {
+        this.terrain.normal(p, normal)
+        if (delta.dot(normal) < -epsilon || normal.lengthSq() === 0) {
+          // Den ersten Kontakt zwischen zwei Abtastpunkten eingrenzen.
+          let low = before
+          let high = travelled
+          for (let i = 0; i < 8 && high - low > skin; i++) {
+            const middle = (low + high) / 2
+            p.copy(start).addScaledVector(delta, middle / length)
+            if (this.terrain.at(p) - radius <= skin) high = middle
+            else low = middle
+          }
+          p.copy(start).addScaledVector(delta, high / length)
+          this.terrain.normal(p, normal)
+          return { time: low / length, normal }
+        }
+      }
+      if (travelled >= end) return
+      before = travelled
+      travelled = Math.min(end, travelled + Math.max(0.05, free * 0.6))
+      p.copy(start).addScaledVector(delta, travelled / length)
     }
+  }
+
+  private sweep(start: V, delta: V, radius: number, doors: Door[]): Contact | undefined {
+    let hit = this.wallHit(start, delta, radius, 1)
     for (const portal of this.portals) {
       const face = this.doorFace(portal, doors)
       if (!face) continue
@@ -278,44 +248,71 @@ export class World {
     return hit
   }
 
+  /** Schiebt eine Kugel aus dem Fels in den Freiraum. */
+  settle(p: V, radius: number, v?: V): void {
+    const normal = new Vector3()
+    for (let i = 0; i < 60; i++) {
+      const missing = radius - this.terrain.at(p)
+      if (missing <= skin) return
+      this.terrain.normal(p, normal)
+      // Aus Mulden im tiefen Fels führt der Weg zur Raummitte.
+      if (normal.lengthSq() === 0 || (i >= 12 && missing > radius)) {
+        const region = this.region(p)
+        if (region < 0) return
+        normal.set(...this.level.rooms[region].at).sub(p)
+        if (normal.lengthSq() < epsilon) return
+        normal.normalize()
+      }
+      p.addScaledVector(normal, Math.max(0.01, Math.min(0.5, missing)))
+      v?.addScaledVector(normal, -Math.min(0, v.dot(normal)))
+    }
+  }
+
   move(p: V, v: V, radius: number, dt: number, doors: Door[]): void {
     if (dt <= 0 || !this.boxes.some((bounds) => pointIn(p, bounds))) return
+    this.settle(p, radius, v)
     let remaining = dt
     for (let attempt = 0; attempt < 8 && remaining > epsilon && v.lengthSq() > epsilon; attempt++) {
       const delta = v.clone().multiplyScalar(remaining)
-      // Each room is convex. A swept ball wholly inside one cannot touch a portal.
-      const end = p.clone().add(delta)
-      if (this.rooms.some((box) => pointIn(p, box, radius + skin) && pointIn(end, box, radius + skin))) {
-        p.copy(end)
-        return
-      }
       const hit = this.sweep(p, delta, radius, doors)
       if (!hit) {
         p.add(delta)
-        return
+        break
       }
       p.addScaledVector(delta, Math.max(0, hit.time - skin / delta.length()))
       remaining *= 1 - hit.time
       v.addScaledVector(hit.normal, -Math.min(0, v.dot(hit.normal)))
     }
+    this.settle(p, radius, v)
   }
 
   clear(a: V, b: V, doors: Door[], radius = 0): boolean {
-    if (this.rooms.some((box) => pointIn(a, box, radius + skin) && pointIn(b, box, radius + skin)))
-      return true
-    if (!this.boxes.some((bounds) => pointIn(a, bounds)) || !this.boxes.some((bounds) => pointIn(b, bounds)))
-      return false
+    const needed = Math.max(epsilon, radius - touch)
+    if (this.terrain.at(a) < needed || this.terrain.at(b) < needed) return false
     if (radius > epsilon) {
       const nearest = new Vector3()
-      const overlaps = (p: V, face: Face) =>
-        nearest.copy(p).clamp(face.min, face.max).distanceToSquared(p) < radius * radius - epsilon
-      if (this.walls.some((face) => overlaps(a, face) || overlaps(b, face))) return false
       for (const portal of this.portals) {
         const face = this.doorFace(portal, doors)
-        if (face && (overlaps(a, face) || overlaps(b, face))) return false
+        if (!face) continue
+        for (const p of [a, b])
+          if (nearest.copy(p).clamp(face.min, face.max).distanceToSquared(p) < radius * radius - epsilon)
+            return false
       }
     }
-    return !this.sweep(a, b.clone().sub(a), radius, doors)
+    const delta = b.clone().sub(a)
+    const length = delta.length()
+    for (const portal of this.portals) {
+      const face = this.doorFace(portal, doors)
+      if (face && sweepFace(a, delta, radius, face, 1)) return false
+    }
+    const p = a.clone()
+    for (let travelled = 0; travelled < length;) {
+      const free = this.terrain.at(p) - needed
+      if (free < 0) return false
+      travelled += Math.max(0.05, free * 0.6)
+      if (travelled < length) p.copy(a).addScaledVector(delta, travelled / length)
+    }
+    return true
   }
 
   private permits(portal: Portal, doors: Door[]): boolean {
@@ -343,16 +340,20 @@ export class World {
     return (b) => visited.has(this.region(b))
   }
 
+  /** Wegpunkt am Ende des Gangs, damit Schiffe den Raum gerade anfliegen. */
+  private exit(a: V, region: number): V | undefined {
+    if (this.rooms.some((bounds) => pointIn(a, bounds))) return
+    const tunnel = this.portals.find((portal) => portal.tunnel && pointIn(a, portal.tunnel))
+    return tunnel && (tunnel.from === region ? tunnel.fromSide : tunnel.toSide).clone()
+  }
+
   route(a: V, b: V, doors: Door[]): V {
     if (this.clear(a, b, doors, approachRadius)) return b.clone()
     const start = this.region(a)
     const end = this.region(b)
     if (start < 0 || end < 0) return a.clone()
     if (start === end) {
-      // Enter the room squarely when the target is off-axis from this tunnel.
-      const tunnel = this.portals.find((portal) => portal.tunnel && pointIn(a, portal.tunnel))
-      if (tunnel) return (tunnel.from === start ? tunnel.fromSide : tunnel.toSide).clone()
-      return b.clone()
+      return this.exit(a, start) ?? b.clone()
     }
 
     const distances = this.rooms.map(() => Infinity)
@@ -397,6 +398,10 @@ export class World {
     )
     const advanced = (a[axis] - near[axis]) * Math.sign(far[axis] - near[axis]) >= -0.5
     if (aligned && advanced) return portal.center.clone()
+    if (!this.clear(a, near, doors, approachRadius)) {
+      const exit = this.exit(a, start)
+      if (exit) return exit
+    }
     return near.clone()
   }
 }
