@@ -2,9 +2,17 @@
   "version": 1,
   "id": "outpost",
   "name": "Verlorener Außenposten",
-  "description": "Im stillgelegten Außenposten eine Startroute freischalten. Hinter Wartungsluken liegen die letzten Vorräte der Besatzung.",
+  "place": "Außenposten · Teufe 0 m",
+  "description": "Der Außenposten ist der einzige Eingang nach Vesper. Hole die Startgenehmigung und finde heraus, ob dort noch jemand lebt.",
   "theme": 0,
   "start": [0,0,3],
+  "briefing": [
+    {"who":"voss","text":"Falke 07, hier Hohe Warte, Kommandantin Voss. Sie gehen auf Vesper runter. Seit neunzehn Tagen antwortet dort niemand."},
+    {"who":"voss","text":"212 Menschen waren unter Tage, als die Tore zufielen. Die Leitintelligenz LOT führt die Maschinen, und die schießen auf alles, was sich bewegt."},
+    {"who":"voss","text":"Ihr Auftrag: Die Anlagen wieder einschalten, Station für Station, bis ganz nach unten. Dann ist es vorbei."},
+    {"who":"voss","text":"Ihr Sender ist ausgebaut. Die Maschinen peilen jeden Funkspruch an. Sie hören uns. Wir hören Sie nicht."},
+    {"who":"voss","text":"Holen Sie im Außenposten die Startgenehmigung. Und wenn dort noch jemand lebt, bringen Sie ihn mit."}
+  ],
   "rooms": [
     {"id":"dock","name":"Andockschleuse","at":[0,0,0],"size":[28,18,24],"rotation":0,"material":0,"light":"#73dfff","decor":"dock","sound":"dock"},
     {"id":"relay","name":"Relaisgang","at":[0,0,-36],"size":[18,16,24],"rotation":0,"material":1,"light":"#6ab2df","decor":"transit","sound":"transit"},
@@ -51,16 +59,17 @@
     {"type":"rockets","at":[81,-1,-79]},
     {"type":"energy","at":[50,3,-129]},
     {"type":"charger","at":[41,0,-128]},
-    {"type":"log","at":[51,0,-42],"text":"Wartungsprotokoll: Eine Fuge am Ostende des Depots und ein Senderzugang über den Pumpen sind noch bedienbar."},
+    {"type":"log","at":[51,0,-42],"text":"Lagerprotokoll, automatisch: Vorräte umgelagert. Ostende Depot, hinter der Fuge. Senderwartung, über den Pumpen. Empfänger: wer als Nächstes kommt."},
     {"type":"workshop","at":[-50,0,-83]},
     {"type":"energy","at":[-44,42,-83]},
     {"type":"cloak","at":[-42,36,-36]},
     {"type":"ammo","at":[-48,36,-34]},
     {"type":"repair","at":[4,-39,-75]},
     {"type":"invincible","at":[5,-36,-39]},
-    {"type":"terminal","at":[0,1,-128],"text":"Startgenehmigung erteilt. Die Startkontrolle ist offen.","objective":"Startgenehmigung abrufen"},
-    {"type":"rescue","at":[-49,37,-83],"text":"Die Funkerin lebt. Sie hat das erste Störsignal aufgezeichnet. Es kam aus dem Förderwerk, zwölf Sekunden vor dem Stromausfall.","objective":"Funkerin in der Signalbucht retten"},
-    {"type":"exit","at":[0,0,-196],"text":"Kurs auf die Förderanlage"}
+    {"type":"terminal","at":[0,1,-128],"text":"Startgenehmigung erteilt. Alles im Lot.","objective":"Startgenehmigung abrufen"},
+    {"type":"rescue","at":[-49,37,-83],"text":"Rettungskapsel ausgeklinkt. An Bord: Mira Taal, Funkerin.","objective":"Funkerin in der Signalbucht retten"},
+    {"type":"exit","at":[0,0,-196],"text":"Kurs auf die Förderanlage"},
+    {"type":"log","at":[5,-37,-41],"text":"Schichtbuch, letzter Morgen: 212 Marken am Brett. Der Steiger von der Neunten funkt wie jeden Tag einen Gruß hoch zu seiner Schwester. Keine Antwort, sie hat Dienst."}
   ],
   "enemies": [
     {"kind":"scout","at":[0,0,-42]},
@@ -75,6 +84,33 @@
     {"kind":"gunner","at":[7,-3,-127]},
     {"kind":"scout","at":[-7,4,-125]},
     {"kind":"heavy","at":[-5,-2,-119],"minDifficulty":2}
+  ],
+  "radio": [
+    {"on":"start","lines":[
+      {"who":"voss","text":"Ich bin im Ohr, Falke 07. Fliegen Sie ruhig. Wer hier hetzt, trifft die Wände."}
+    ]},
+    {"on":"room","at":"relay","lines":[
+      {"who":"voss","text":"Kontakt. Das war einmal ein Vermessungsgerät. Schießen Sie, bevor es das tut."}
+    ]},
+    {"on":"room","at":"storage","lines":[
+      {"who":"voss","text":"Frische Vorräte? Das Depot sollte leer sein. Nehmen Sie, was Sie tragen können."}
+    ]},
+    {"on":"goal","at":"Startgenehmigung abrufen","lines":[
+      {"who":"voss","text":"Die Genehmigung steht. Beachten Sie die Anzeige nicht. Da steht seit neunzehn Tagen derselbe Satz."}
+    ]},
+    {"on":"goal","at":"Funkerin in der Signalbucht retten","lines":[
+      {"who":"mira","text":"Luft. Endlich. Mira Taal, ich mache hier den Funk. Machte."},
+      {"who":"mira","text":"Die Kapsel hat sich von selbst um mich geschlossen, kaum dass das Licht aus war. Das können Kapseln gar nicht."},
+      {"who":"mira","text":"Und ich habe das Störsignal auf Band. Es kam zwölf Sekunden, bevor der Strom weg war. Bevor!"},
+      {"who":"mira","text":"Das war kein Rauschen. Das klang wie eine Stimme."},
+      {"who":"voss","text":"Frau Taal steht unter Schock. Das Medizinschiff Barke übernimmt. Sie fliegen weiter, Falke 07."}
+    ]}
+  ],
+  "debriefing": [
+    {"who":"mira","text":"Hier ist Mira, von der Barke. Das ist mein eigener Kanal. Die Hohe Warte weiß nichts davon."},
+    {"who":"mira","text":"Sie nennen es Quarantäne. Die Tür hat innen keine Klinke."},
+    {"who":"mira","text":"Ich habe der Kommandantin mein Band angeboten. Sie wollte nicht wissen, was drauf ist."},
+    {"who":"mira","text":"Wer nicht fragt, weiß es schon. Ich bleibe an dir dran, Falke."}
   ],
   "next": "mine"
 }

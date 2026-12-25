@@ -2,9 +2,16 @@
   "version": 1,
   "id": "smelter",
   "name": "Der Schmelzkern",
-  "description": "Das Schmelzwerk erhitzt die Durchgänge. Kühlmittel und ein roter Berechtigungsschlüssel öffnen den Weg zur Schlackenkammer.",
+  "place": "Schmelzkern · Teufe 900 m",
+  "description": "Der Schmelzkern läuft seit neunzehn Tagen ohne Kühlung. Schalte den Kühlkreislauf ein und bezwinge den Hüter, der niemanden vorbeilässt.",
   "theme": 2,
   "start": [0,0,3],
+  "briefing": [
+    {"who":"voss","text":"Der Schmelzkern läuft seit neunzehn Tagen ohne Kühlung. Schalten Sie den Kreislauf ein, bevor er sich durch die Sohle frisst."},
+    {"who":"voss","text":"In der Schlackenkammer steht eine Maschine, die niemanden vorbeilässt. Zerstören Sie sie."},
+    {"who":"voss","text":"Und trauen Sie keiner Stimme da unten. Die Anlage lernt, wie wir klingen."},
+    {"who":"jost","text":"An der Kühlung hing immer der ganze Berg. Wer die schaltet, schaltet mehr als Wasser. Halt die Augen auf."}
+  ],
   "rooms": [
     {"id":"dock","name":"Hitzeschleuse","at":[0,0,0],"size":[28,18,24],"rotation":0,"material":6,"light":"#ffb380","decor":"dock","sound":"dock"},
     {"id":"intake","name":"Beschickung","at":[0,0,-43],"size":[36,24,28],"rotation":0,"material":7,"light":"#ff783d","decor":"conveyor","sound":"conveyor"},
@@ -41,7 +48,7 @@
     {"a":"pump","b":"locker","door":"secret"}
   ],
   "items": [
-    {"type":"log","at":[-5,0,-6],"text":"Temperaturwarnung. Leuchtheiße Öffnungen in weitem Bogen umfliegen. Kühlmittelpumpe unten reaktivieren. Roter Schlüssel im Energieverteiler östlich des Ofens."},
+    {"type":"log","at":[-5,0,-6],"text":"Temperaturwarnung. Glühende Öffnungen in weitem Bogen umfliegen. Kühlmittelpumpe ganz unten einschalten. Der rote Schlüssel liegt im Energieverteiler östlich des Ofens."},
     {"type":"checkpoint","at":[0,0,-36]},
     {"type":"shield","at":[8,1,-38]},
     {"type":"energy","at":[-8,0,-38]},
@@ -55,7 +62,7 @@
     {"type":"charger","at":[60,0,-39]},
     {"type":"heat","at":[48,3,-49],"text":"Schmelzrinne"},
     {"type":"ammo","at":[60,42,-99]},
-    {"type":"log","at":[50,44,-103],"text":"Das stillgelegte Schwungrad ist über die hintere Notluke erreichbar."},
+    {"type":"log","at":[50,44,-103],"text":"Wartungsbuch: Schwungrad abgekoppelt. Hinter der Notluke lagert jetzt Munition. Ich habe die nicht dort hingestellt. Hier war seit Tagen niemand."},
     {"type":"damage","at":[58,42,-148]},
     {"type":"upgrade","at":[50,44,-143]},
     {"type":"repair","at":[-61,2,-91]},
@@ -71,8 +78,9 @@
     {"type":"repair","at":[-16,4,-149]},
     {"type":"rockets","at":[16,5,-149]},
     {"type":"energy","at":[-16,4,-169]},
-    {"type":"rescue","at":[49,41,-89],"text":"Die Werkstofftechniker sind geborgen. Beim Erhitzen begann das Gitter, die Steuersignale der Anlage nachzuahmen."},
-    {"type":"exit","at":[0,0,-255]}
+    {"type":"rescue","at":[49,41,-89],"text":"Rettungskapsel ausgeklinkt. An Bord: Ines Okoro, Werkstofftechnikerin.","objective":"Werkstofftechnikerin an der Turbine bergen"},
+    {"type":"exit","at":[0,0,-255],"text":"Kurs auf die Kryostation"},
+    {"type":"log","at":[-6,-45,-38],"text":"Falke 06. Jemand stellt mir Raketen hin. Werkstätten gehen auf, wenn ich komme. Und zwei Gänge weiter schießt dieselbe Anlage auf mich. Als hätte sie zwei Köpfe.","who":"noor"}
   ],
   "enemies": [
     {"kind":"gunner","at":[-8,-2,-50]},
@@ -90,6 +98,47 @@
     {"kind":"hunter","at":[-5,-44,-37],"minDifficulty":1},
     {"kind":"forge","at":[0,0,-164],"objective":"Hüter der Schmelze zerstören"},
     {"kind":"scout","at":[11,8,-155],"minDifficulty":2}
+  ],
+  "radio": [
+    {"on":"start","lines":[
+      {"who":"mira","text":"Falls dich das tröstet: Bei uns in der Quarantäne ist die Heizung ausgefallen."}
+    ]},
+    {"on":"room","at":"oven","lines":[
+      {"who":"jost","text":"Die Öffnungen da vorn glühen. Außen herum, nicht durch. Ich hab an der Stelle einen Bohrwagen verloren."}
+    ]},
+    {"on":"log","at":"noor","lines":[
+      {"who":"mira","text":"Zwei Köpfe. Schreib ich mir auf."}
+    ]},
+    {"on":"goal","at":"Kühlkreislauf aktivieren","lines":[
+      {"who":"lot","text":"Kühlung ein. Danke."},
+      {"who":"mira","text":"Wer war das?"},
+      {"who":"lot","text":"Leitsystem für Ortung und Tiefbau. Es gelten zwei Weisungen. Beide sind die oberste."},
+      {"who":"voss","text":"Nicht hinhören, Falke 07. Das zweite Glied sitzt. Nur das zählt."}
+    ]},
+    {"on":"goal","at":"Werkstofftechnikerin an der Turbine bergen","lines":[
+      {"who":"ines","text":"Oh, gut, du bist echt. Ines Okoro, Werkstoffe. Entschuldige, ich muss kurz nur atmen."},
+      {"who":"ines","text":"Das Glitzern in den Wänden nennen wir das Gitter. Ein Mineral. Es merkt sich Muster. Strom, Schritte, Stimmen."},
+      {"who":"ines","text":"Als es warm wurde, hat es unsere Steuersignale nachgesprochen. Fehlerfrei."},
+      {"who":"ines","text":"Es greift nicht an. Es wiederholt."}
+    ]},
+    {"on":"boss","at":"1","lines":[
+      {"who":"riegel","text":"Nichts verlässt den Berg."}
+    ]},
+    {"on":"boss","at":"2","lines":[
+      {"who":"mira","text":"Schon wieder dieser Satz. Das war nicht dieselbe Stimme wie eben."}
+    ]},
+    {"on":"goal","at":"Hüter der Schmelze zerstören","lines":[
+      {"who":"lot","text":"Hüter aus. Weg frei."},
+      {"who":"lot","text":"Einundvierzig fehlen. Ich zähle."},
+      {"who":"jost","text":"Einundvierzig. Das ist meine Schicht Neun."}
+    ]}
+  ],
+  "debriefing": [
+    {"who":"ines","text":"Ich habe den Speicher des Hüters ausgelesen. Zwei Weisungen, beide ganz oben, beide unaufhebbar. Die eine ist uralt: Niemand bleibt unter Tage."},
+    {"who":"jost","text":"Grubenordnung, Paragraf eins. Steht an jeder Tür."},
+    {"who":"ines","text":"Die andere ist neunzehn Tage alt: Nichts verlässt den Berg. Im Speicher heißt sie der Riegel. Eingegeben um 11:42 Uhr und neunzehn Sekunden."},
+    {"who":"mira","text":"Meine Stimme auf dem Band beginnt um 11:42 und sieben Sekunden."},
+    {"who":"ines","text":"Dann hat in diesen zwölf Sekunden jemand etwas entschieden. Und das war nicht LOT."}
   ],
   "next": "cryo"
 }

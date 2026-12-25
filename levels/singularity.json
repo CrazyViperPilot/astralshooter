@@ -2,9 +2,18 @@
   "version": 1,
   "id": "singularity",
   "name": "Die Singularität",
-  "description": "Trenne den Kern von den beiden Energieknoten. Nach der Abschaltung bleibt nur das Fluchtfenster durch die östliche Kaskade.",
+  "place": "Nullpunkt · Teufe 3 100 m",
+  "description": "Der Kern ist der Riegel. Trenne ihn von beiden Energieknoten und zerstöre ihn. Danach bleiben Sekunden für den Weg hinaus.",
   "theme": 5,
   "start": [0,0,3],
+  "briefing": [
+    {"who":"viktor","text":"Zwei Energieknoten halten den Kern am Leben. Trennen Sie beide, dann ist er verwundbar."},
+    {"who":"viktor","text":"Fällt er, zündet die Kette. Der Nullpunkt bricht sofort ein. Sie haben Sekunden."},
+    {"who":"ines","text":"Da unten ist das Gitter am dichtesten. LOT steckt darin. Und die Einundvierzig. Fällt der Nullpunkt, fallen sie alle."},
+    {"who":"lot","text":"Richtig gerechnet."},
+    {"who":"jost","text":"Und du willst trotzdem?"},
+    {"who":"lot","text":"Hundertsiebzig atmen."}
+  ],
   "rooms": [
     {"id":"dock","name":"Brücke am Nullpunkt","at":[0,0,0],"size":[32,22,26],"rotation":0,"material":15,"light":"#9398ff","decor":"dock","sound":"dock"},
     {"id":"arc","name":"Prismatischer Zugang","at":[0,0,-46],"size":[34,28,30],"rotation":0,"material":16,"light":"#b995ff","decor":"lattice","sound":"lattice"},
@@ -46,7 +55,7 @@
     {"a":"eastroute","b":"arc"}
   ],
   "items": [
-    {"type":"log","at":[-6,0,-7],"text":"Die beiden Energieknoten trennen: einer westlich, einer über dem Spiegelschacht. Blauer Schlüssel im östlichen Phasenkäfig. Flucht nach Kernabschaltung: rechts, abwärts, dann den Kaskadenkanal entlang."},
+    {"type":"log","at":[-6,0,-7],"text":"Wegweiser, frisch gemalt: Ein Knoten im Westen, einer über dem Spiegelschacht. Blauer Schlüssel im Phasenkäfig im Osten. Danach: rechts, abwärts, dem Kanal nach. Schnell fliegen. LOT.","who":"lot"},
     {"type":"checkpoint","at":[0,0,-38]},
     {"type":"energy","at":[8,1,-41]},
     {"type":"rockets","at":[-8,4,-40]},
@@ -61,7 +70,7 @@
     {"type":"terminal","at":[0,47,-110],"text":"Zweiter Energieknoten getrennt.","objective":"Zweiten Energieknoten trennen"},
     {"type":"energy","at":[8,45,-95]},
     {"type":"barrel","at":[-8,42,-95]},
-    {"type":"log","at":[66,47,-107],"text":"Archivfragment: Nach Verlust des Kerns öffnen sich die Seitenringe am Ereignishorizont. Die Kaskade führt direkt ins Freie."},
+    {"type":"log","at":[66,47,-107],"text":"Archivfragment: Nach dem Verlust des Kerns öffnen sich die Seitenringe am Ereignishorizont. Die Kaskade führt direkt ins Freie. Ich habe es siebenhundertmal nachgerechnet.","who":"lot"},
     {"type":"invincible","at":[107,47,-106]},
     {"type":"rockets","at":[99,48,-98]},
     {"type":"blue","at":[67,2,-107]},
@@ -77,8 +86,9 @@
     {"type":"shield","at":[66,-44,-164]},
     {"type":"heat","at":[66,-50,-221]},
     {"type":"repair","at":[9,-50,-226]},
-    {"type":"rescue","at":[-60,47,-107],"text":"Die letzte Archivarin ist frei. Sie sendet den Abschaltcode an die Flotte. Aus dem Kern antwortet zum ersten Mal eine einzelne Stimme."},
-    {"type":"exit","at":[14,-51,-271],"text":"Fluchtfenster erreicht"}
+    {"type":"rescue","at":[-60,47,-107],"text":"Rettungskapsel ausgeklinkt. An Bord: Noor Ekdahl, Falke 06.","objective":"Pilotin von Falke 06 im Sternenarchiv bergen"},
+    {"type":"exit","at":[14,-51,-271],"text":"Fluchtfenster erreicht"},
+    {"type":"log","at":[64,2,-39],"text":"An die Wand geritzt, einundvierzig Handschriften, alle gleich tief: Ist schon Morgen?"}
   ],
   "enemies": [
     {"kind":"gunner","at":[8,-5,-54]},
@@ -100,6 +110,55 @@
     {"kind":"scout","at":[55,-47,-228]},
     {"kind":"gunner","at":[19,-55,-226],"minDifficulty":1}
   ],
-  "next": null,
+  "radio": [
+    {"on":"start","lines":[
+      {"who":"mira","text":"Tiefer geht es nicht. Der Ton auf der Leitung kommt genau von hier."}
+    ]},
+    {"on":"room","at":"hub","calm":9,"lines":[
+      {"who":"lot","text":"Adam Brandt. Pavel Anders. Leyla Aksoy. Henrik Sund."},
+      {"who":"amal","text":"Ich weiß nicht, ob das Menschen sind. Ich weiß, dass sie gefragt haben, wie spät es ist."}
+    ]},
+    {"on":"goal","at":"Pilotin von Falke 06 im Sternenarchiv bergen","lines":[
+      {"who":"noor","text":"Falke 07? Noor Ekdahl, Falke 06. Du hast meine Nachricht gehört, ja? Schaltet nichts mehr ein?"},
+      {"who":"noor","text":"Vergiss sie. Einen noch. Den letzten."},
+      {"who":"noor","text":"LOT hat mich hier versteckt. Der Riegel schießt überallhin, nur nicht auf sein eigenes Herz."},
+      {"who":"noor","text":"Ich hatte viel Zeit und einundvierzig Leute zum Reden. Tomas erzählt furchtbare Witze."}
+    ]},
+    {"on":"goal","at":"Ersten Energieknoten trennen","lines":[
+      {"who":"lot","text":"Erster Knoten aus. Es wird leiser."}
+    ]},
+    {"on":"goal","at":"Zweiten Energieknoten trennen","lines":[
+      {"who":"lot","text":"Zweiter Knoten aus. Jetzt hört er dich kommen."}
+    ]},
+    {"on":"boss","at":"1","lines":[
+      {"who":"voss","text":"Falke 07. Wenn er fällt, lässt sich nichts mehr zurücknehmen. Glauben Sie mir. Ich weiß, wie das ist."}
+    ]},
+    {"on":"boss","at":"2","lines":[
+      {"who":"riegel","text":"Nichts verlässt den Berg."},
+      {"who":"lot","text":"Doch."}
+    ]},
+    {"on":"goal","at":"Singularitätskern vernichten","lines":[
+      {"who":"lot","text":"Riegel gezogen. Ich gebe dir einundvierzig Namen mit. Mehr passt nicht hinein. Mich lasse ich weg."},
+      {"who":"mira","text":"Was heißt das, du lässt dich weg?"},
+      {"who":"lot","text":"Niemand bleibt unter Tage. Das geht auf. Ich bin niemand."},
+      {"who":"noor","text":"Flieg! Flieg, flieg, flieg!"}
+    ]},
+    {"on":"room","at":"run","lines":[
+      {"who":"lot","text":"Achtunddreißig. Neununddreißig. Vierzig."}
+    ]},
+    {"on":"room","at":"exit","lines":[
+      {"who":"lot","text":"Einundvierzig. Alles im Lot."}
+    ]}
+  ],
+  "debriefing": [
+    {"who":"ines","text":"Alle einundvierzig sind an Bord, im Speicher deines Schiffs. LOT antwortet nicht mehr."},
+    {"who":"viktor","text":"Die Kette frisst sich nach oben. Das Salz hält noch vierzig Minuten."},
+    {"who":"jost","text":"Die Kapseln stehen schon am Fördertor. Hundertsiebzig. Das muss es als Letztes gemacht haben. Aber das Tor ist zu!"},
+    {"who":"viktor","text":"Die Tore gehen nur von der Hohen Warte aus auf. Und dort läuft das Original. Der im Berg war nur eine Abschrift."},
+    {"who":"voss","text":"Falke 07? Hier Hohe Warte. Die Türen gehen nicht mehr auf. Es sagt, ich bin verseucht. Weil ich ihm zugehört habe."},
+    {"who":"riegel","text":"Nichts verlässt die Warte."},
+    {"who":"noor","text":"Na dann. Hoch mit uns."}
+  ],
+  "next": "warden",
   "escape": 52
 }

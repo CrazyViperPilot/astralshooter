@@ -21,7 +21,7 @@
     "theme": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 5
+      "maximum": 7
     },
     "start": {
       "$ref": "#/$defs/xyz"
@@ -67,6 +67,30 @@
     "escape": {
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "place": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "briefing": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/line"
+      }
+    },
+    "radio": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/radio"
+      }
+    },
+    "debriefing": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/line"
+      }
     }
   },
   "required": [
@@ -155,7 +179,10 @@
             "singularity",
             "egress",
             "seal",
-            "secret"
+            "secret",
+            "capsules",
+            "tags",
+            "wreck"
           ]
         },
         "sound": {
@@ -182,7 +209,10 @@
             "singularity",
             "egress",
             "seal",
-            "secret"
+            "secret",
+            "capsules",
+            "tags",
+            "wreck"
           ]
         },
         "secret": {
@@ -202,9 +232,16 @@
         },
         "door": {
           "enum": ["auto", "red", "blue", "secret", "mission"]
+        },
+        "needs": {
+          "type": "string",
+          "pattern": "\\S"
         }
       },
-      "required": ["a", "b"]
+      "required": ["a", "b"],
+      "dependentRequired": {
+        "needs": ["door"]
+      }
     },
     "item": {
       "type": "object",
@@ -244,6 +281,10 @@
         "objective": {
           "type": "string",
           "pattern": "\\S"
+        },
+        "who": {
+          "type": "string",
+          "pattern": "\\S"
         }
       },
       "required": ["type", "at"],
@@ -272,7 +313,8 @@
             "sniper",
             "forge",
             "queen",
-            "core"
+            "core",
+            "warden"
           ]
         },
         "at": {
@@ -286,9 +328,56 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 3
+        },
+        "after": {
+          "type": "string",
+          "pattern": "\\S"
         }
       },
-      "required": ["kind", "at"]
+      "required": ["kind", "at"],
+      "not": {
+        "required": ["after", "objective"]
+      }
+    },
+    "line": {
+      "type": "object",
+      "properties": {
+        "who": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "text": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 240
+        }
+      },
+      "required": ["who", "text"]
+    },
+    "radio": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "enum": ["start", "room", "goal", "log", "complete", "boss"]
+        },
+        "at": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "calm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 30
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        }
+      },
+      "required": ["on", "lines"]
     }
   }
 }

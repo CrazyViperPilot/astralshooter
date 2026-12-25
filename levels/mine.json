@@ -2,9 +2,16 @@
   "version": 1,
   "id": "mine",
   "name": "Die Förderanlage",
-  "description": "Ein stillgelegtes Förderwerk verbindet drei Höhen. Setze unten den Antrieb instand und überbrücke oben die Seilsteuerung.",
+  "place": "Förderanlage · Teufe 400 m",
+  "description": "Ohne den Seilzug kommt niemand tiefer. Starte unten den Förderantrieb, überbrücke oben die Seilsteuerung und finde den Schichtleiter.",
   "theme": 1,
   "start": [0,0,3],
+  "briefing": [
+    {"who":"voss","text":"Die Förderanlage. Ohne Seilzug kommen Sie nicht tiefer. Starten Sie den Antrieb unten in der Bohrkopfhalle, dann die Seilsteuerung oben."},
+    {"who":"voss","text":"Der Antrieb lässt sich nur von Hand schalten. Von hier aus geht es nicht. Deshalb sind Sie da."},
+    {"who":"mira","text":"Mira hier, leise. Mein Signal lief über das Kabel in diesem Schacht. Von ganz unten."},
+    {"who":"mira","text":"Falls dir etwas begegnet, das reden kann: nicht gleich erschießen."}
+  ],
   "rooms": [
     {"id":"dock","name":"Verladepodest","at":[0,0,0],"size":[30,18,26],"rotation":0,"material":3,"light":"#58dedc","decor":"dock","sound":"dock"},
     {"id":"sort","name":"Erzsortierung","at":[0,0,-42],"size":[36,24,26],"rotation":0,"material":5,"light":"#e3c179","decor":"conveyor","sound":"conveyor"},
@@ -42,18 +49,18 @@
     {"a":"lift","b":"exit"}
   ],
   "items": [
-    {"type":"log","at":[-5,0,-7],"text":"Seilzug gesperrt: Antrieb in der Bohrkopfhalle unterhalb des Schachts starten. Danach die Seilsteuerung an der Schachtkrone überbrücken."},
+    {"type":"log","at":[-5,0,-7],"text":"Seilzug gesperrt. Zuerst den Antrieb in der Bohrkopfhalle unterhalb des Schachts starten, dann die Seilsteuerung an der Schachtkrone überbrücken."},
     {"type":"checkpoint","at":[0,0,-34]},
     {"type":"energy","at":[9,-1,-46]},
     {"type":"ammo","at":[-9,0,-46]},
     {"type":"barrel","at":[7,-4,-35]},
     {"type":"shield","at":[5,-43,-81]},
     {"type":"barrel","at":[-4,-48,-82]},
-    {"type":"machine","at":[-54,-43,-93],"text":"Förderantrieb läuft. Die Seilsteuerung kann freigeschaltet werden.","objective":"Förderantrieb starten"},
+    {"type":"machine","at":[-54,-43,-93],"text":"Förderantrieb läuft.","objective":"Förderantrieb starten"},
     {"type":"rockets","at":[-39,-45,-81]},
     {"type":"charger","at":[-54,0,-91]},
     {"type":"shield","at":[-44,3,-46]},
-    {"type":"log","at":[-50,0,-47],"text":"Die Seitenaufzüge verbinden die drei Ebenen. An der Schachtsohle führt eine abgedeckte Luke zur Vermessungsnische."},
+    {"type":"log","at":[-50,0,-47],"text":"Fahrplan: Die Seitenaufzüge verbinden die drei Ebenen. An der Schachtsohle führt eine abgedeckte Luke zur Vermessungsnische. Dort liegt etwas für dich."},
     {"type":"checkpoint","at":[0,40,-88]},
     {"type":"repair","at":[-7,47,-93]},
     {"type":"energy","at":[55,46,-93]},
@@ -63,9 +70,11 @@
     {"type":"upgrade","at":[89,0,-85]},
     {"type":"invincible","at":[3,-44,-130]},
     {"type":"ammo","at":[-4,-43,-133]},
-    {"type":"terminal","at":[0,46,-142],"text":"Seilsteuerung online. Die Lastenschleuse reagiert auf die kombinierte Freigabe.","objective":"Seilsteuerung überbrücken"},
-    {"type":"rescue","at":[53,47,-83],"text":"Der letzte Schichtleiter ist in Sicherheit. Die Maschinen förderten nach der Abschaltung weiter. Im Erz steckt ein fremdes Gitter."},
-    {"type":"exit","at":[0,46,-226],"text":"Kurs auf den Schmelzkern"}
+    {"type":"terminal","at":[0,46,-142],"text":"Seilsteuerung überbrückt.","objective":"Seilsteuerung überbrücken"},
+    {"type":"rescue","at":[53,47,-83],"text":"Rettungskapsel ausgeklinkt. An Bord: Jost Harkort, Schichtleiter.","objective":"Schichtleiter in der Oberen Galerie bergen"},
+    {"type":"exit","at":[0,46,-226],"text":"Kurs auf den Schmelzkern"},
+    {"type":"log","at":[-41,2,-81],"text":"Falke 06, Logbuch. Die Kommandantin sagt, ich bin die Sechste. Von den anderen fünf hat keiner einen Eintrag hinterlassen. Also rede ich.","who":"noor"},
+    {"type":"log","at":[-9,49,-96],"text":"Zettel am Seilscheibenkasten: Wer einfährt, hängt seine Marke ans Brett. Wer ausfährt, nimmt sie ab. Vergesst das nicht, ihr Trottel. Jost."}
   ],
   "enemies": [
     {"kind":"scout","at":[-8,4,-49]},
@@ -84,6 +93,40 @@
     {"kind":"gunner","at":[8,50,-95]},
     {"kind":"heavy","at":[7,49,-143]},
     {"kind":"scout","at":[-7,42,-141]}
+  ],
+  "radio": [
+    {"on":"start","lines":[
+      {"who":"mira","text":"Vierhundert Meter. Ab hier hilft dir der Himmel nicht mehr."}
+    ]},
+    {"on":"room","at":"shaft","lines":[
+      {"who":"mira","text":"Auf der Schachtleitung liegt ein Ton. Ganz regelmäßig. Als würde unten jemand zählen."}
+    ]},
+    {"on":"log","at":"noor","lines":[
+      {"who":"voss","text":"Das ist eine Fälschung. Es gab keine Falke 06."},
+      {"who":"mira","text":"Moment. Woher weiß sie, was du gerade gehört hast? Die hört dein Cockpit mit."},
+      {"who":"mira","text":"Meinen Kanal nicht. Sonst hätte ich jetzt auch keinen Kaffee mehr."}
+    ]},
+    {"on":"goal","at":"Förderantrieb starten","lines":[
+      {"who":"voss","text":"Der Antrieb läuft. Gut. Das erste Glied sitzt."},
+      {"who":"mira","text":"Das erste Glied? Wovon?"}
+    ]},
+    {"on":"goal","at":"Seilsteuerung überbrücken","lines":[
+      {"who":"voss","text":"Die Seilsteuerung reagiert. Die Lastenschleuse ist Ihr Weg nach draußen."}
+    ]},
+    {"on":"goal","at":"Schichtleiter in der Oberen Galerie bergen","lines":[
+      {"who":"jost","text":"Harkort, Schichtleiter. Dass hier noch mal einer einfährt."},
+      {"who":"jost","text":"An dem Morgen ist tief unten Schacht Neun gebrochen. Einundvierzig Leute. Ich hab ihnen selbst die Marken in die Hand gedrückt."},
+      {"who":"jost","text":"Drei Stunden später war das Licht weg. Und die Bohrer fingen an, uns zu jagen."},
+      {"who":"voss","text":"Der Unfall ist bekannt und hat damit nichts zu tun. Weiter, Falke 07."}
+    ]}
+  ],
+  "debriefing": [
+    {"who":"jost","text":"Harkort hier, von der Barke. Mira hat mir ein Ohr verschafft."},
+    {"who":"jost","text":"Das Brett mit den Marken hängt unten am Füllort Neun. Hängt abends noch eine, ist noch jemand unter Tage. Einundvierzig hängen da jetzt."},
+    {"who":"mira","text":"Ich habe das Band langsamer laufen lassen. Zwölf Sekunden. Am Anfang sagt jemand einen Namen."},
+    {"who":"mira","text":"Edda."},
+    {"who":"mira","text":"Jost? Wie heißt die Kommandantin mit Vornamen?"},
+    {"who":"jost","text":"So, wie du gerade denkst."}
   ],
   "next": "smelter"
 }

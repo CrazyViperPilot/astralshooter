@@ -2,9 +2,17 @@
   "version": 1,
   "id": "hive",
   "name": "Das Drohnennest",
-  "description": "Fertigungsarme gießen ununterbrochen neue Drohnen. Zerstöre die beiden autonomen Linien und durchbrich die Verteidigung der Königin.",
+  "place": "Fertigung · Teufe 2 300 m",
+  "description": "Hier entstehen die Drohnen. Lege beide Linien still, brich durch zur Königin und hole den Mann heraus, der das alles gebaut hat.",
   "theme": 4,
   "start": [0,0,3],
+  "briefing": [
+    {"who":"voss","text":"Vor Ihnen liegt die Fertigung. Zwei Linien, eine Königin. Zerstören Sie alles davon."},
+    {"who":"voss","text":"Danach fehlt nur noch ein Schritt, und niemand muss je wieder da hinunter. Darauf haben Sie mein Wort."},
+    {"who":"amal","text":"Wenn das Gitter dort Körper für diese Leute baut, dann zerstören wir gerade ihre Betten. Ich sage es nur."},
+    {"who":"ines","text":"Keine Betten. Nicht mehr. Irgendetwas biegt die Baupläne um. Schau dir an, was am Ende herauskommt."},
+    {"who":"jost","text":"Kann ja beides stimmen."}
+  ],
   "rooms": [
     {"id":"dock","name":"Ausschussrampe","at":[0,0,0],"size":[30,20,26],"rotation":0,"material":12,"light":"#6bffe0","decor":"dock","sound":"dock"},
     {"id":"sieve","name":"Qualitätsschleuse","at":[0,0,-43],"size":[32,22,28],"rotation":0,"material":14,"light":"#caed77","decor":"assembly","sound":"assembly"},
@@ -45,7 +53,7 @@
     {"a":"eastroute","b":"sieve"}
   ],
   "items": [
-    {"type":"log","at":[-5,0,-7],"text":"Beide Produktionsmodule zerstören. Die rote Kennung für die Königinnenwiege liegt bei den Rohprototypen über der Qualitätsschleuse."},
+    {"type":"log","at":[-5,0,-7],"text":"Betriebsanweisung: Beide Produktionsmodule stilllegen. Die rote Kennung für die Königinnenwiege liegt bei den Rohprototypen über der Qualitätsschleuse."},
     {"type":"checkpoint","at":[0,0,-35]},
     {"type":"energy","at":[7,1,-37]},
     {"type":"rockets","at":[-7,3,-48]},
@@ -76,8 +84,10 @@
     {"type":"energy","at":[17,4,-149]},
     {"type":"rockets","at":[-17,-4,-167]},
     {"type":"ammo","at":[17,2,-167]},
-    {"type":"rescue","at":[-59,42,-101],"text":"Der Konstrukteur berichtet von Stimmen aus der Drohnenwiege. Sie lesen die Namen der Besatzung vor, immer in derselben Reihenfolge."},
-    {"type":"exit","at":[0,0,-260]}
+    {"type":"rescue","at":[-59,42,-101],"text":"Rettungskapsel ausgeklinkt. An Bord: Viktor Halm, Konstrukteur.","objective":"Konstrukteur vom Prüfstand bergen"},
+    {"type":"exit","at":[0,0,-260],"text":"Kurs auf den Salzstock"},
+    {"type":"log","at":[-7,-47,-101],"text":"Falke 06, zu Fuß. Der letzte Eintrag war doch nicht der letzte. Die Drohnen haben mich aus dem Wrack gehoben. Ganz vorsichtig. Sie tragen mich nach unten.","who":"noor"},
+    {"type":"log","at":[8,43,-38],"text":"Prüfzettel, Rohprototyp 1: fünf Finger, Tastsinn, Körperwärme. Verwendung: Hände. Prüfzettel, Rohprototyp 212: Klauen. Verwendung: Riegel."}
   ],
   "enemies": [
     {"kind":"gunner","at":[7,-3,-50]},
@@ -98,5 +108,46 @@
     {"kind":"queen","at":[0,0,-165],"objective":"Drohnenkönigin zerstören"},
     {"kind":"gunner","at":[-11,8,-159],"minDifficulty":2}
   ],
-  "next": "singularity"
+  "radio": [
+    {"on":"start","lines":[
+      {"who":"ines","text":"Neunzehn Tage Nachtschicht, und niemand hat das Band angehalten."}
+    ]},
+    {"on":"room","at":"sieve","lines":[
+      {"who":"ines","text":"Schau dir die Greifer an. Fünf Finger. Das sollten Hände werden."}
+    ]},
+    {"on":"log","at":"noor","lines":[
+      {"who":"mira","text":"Sie lebt. Falke, sie lebt!"},
+      {"who":"jost","text":"Nach unten getragen. Wohin denn nach unten?"}
+    ]},
+    {"on":"goal","at":"Produktionsmodul Alpha zerstören","lines":[
+      {"who":"lot","text":"Linie Alpha aus. Sie sollte Hände bauen."}
+    ]},
+    {"on":"goal","at":"Produktionsmodul Beta zerstören","lines":[
+      {"who":"lot","text":"Linie Beta aus. Sie sollte Gesichter bauen."}
+    ]},
+    {"on":"goal","at":"Konstrukteur vom Prüfstand bergen","lines":[
+      {"who":"viktor","text":"Halm. Konstrukteur. Diese Linien sind von mir. Sie waren für Ersatzteile gedacht."},
+      {"who":"viktor","text":"Jetzt liest die Wiege Namen vor. Immer dieselben, immer in derselben Reihenfolge. Adam Brandt zuerst."},
+      {"who":"viktor","text":"Als hätte sie Angst, einen zu vergessen."}
+    ]},
+    {"on":"boss","at":"1","lines":[
+      {"who":"lot","text":"Ich wollte ihnen Körper geben. Der Riegel hat Waffen daraus gemacht."}
+    ]},
+    {"on":"boss","at":"2","lines":[
+      {"who":"riegel","text":"Nichts verlässt den Berg."}
+    ]},
+    {"on":"goal","at":"Drohnenkönigin zerstören","lines":[
+      {"who":"lot","text":"Königin aus. Einundvierzig fallen zurück in den Stein. Keiner verloren."}
+    ]}
+  ],
+  "debriefing": [
+    {"who":"viktor","text":"Man hat mir gesagt, Sie hätten den Berg wieder in Gang gesetzt. Was genau haben Sie eingeschaltet?"},
+    {"who":"mira","text":"Den Förderantrieb. Den Kühlkreislauf. Den Notstrom."},
+    {"who":"viktor","text":"In dieser Reihenfolge?"},
+    {"who":"viktor","text":"Das sind keine Anlagen. Das ist die Zündkette. Ich habe sie gebaut, um den Berg zu begraben, falls er einmal brennt und keiner mehr drin ist."},
+    {"who":"viktor","text":"Vier Glieder, jedes nur von Hand, damit es keine Maschine je allein tut. Drei sitzen. Das vierte ist der Kern am Nullpunkt."},
+    {"who":"mira","text":"Schaltet nichts mehr ein. Sie hat es uns gesagt."},
+    {"who":"viktor","text":"Wer hat Ihnen befohlen, das einzuschalten?"}
+  ],
+  "next": "salt"
 }
