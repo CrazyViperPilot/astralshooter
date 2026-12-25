@@ -163,11 +163,14 @@ function bossPhase(s: State, world: World, enemy: Enemy, seen: boolean): void {
       ? 'Der Hüter der Schmelze erhöht den Reaktordruck.'
       : enemy.kind === 'queen'
         ? 'Die Drohnenkönigin wechselt das Angriffsmuster.'
-        : 'Der Singularitätskern aktiviert weitere Waffen.'
+        : enemy.kind === 'core'
+          ? 'Der Singularitätskern aktiviert weitere Waffen.'
+          : 'Der Riegel schließt weitere Klammern.'
   s.events.push({ type: 'message', text: warning })
   if (enemy.kind === 'queen') reinforce(s, world, enemy, phase === 1 ? 'scout' : 'ghost', phase)
   else if (enemy.kind === 'forge' && phase === 2) reinforce(s, world, enemy, 'repair', phase)
   else if (enemy.kind === 'core' && phase === 2) reinforce(s, world, enemy, 'heavy', phase)
+  else if (enemy.kind === 'warden') reinforce(s, world, enemy, phase === 1 ? 'gunner' : 'hunter', phase)
 }
 
 function healAlly(s: State, world: World, repair: Enemy): Enemy | undefined {
@@ -278,8 +281,7 @@ function cross(toward: V): V {
 }
 
 function dodge(s: State, enemy: Enemy, side: V): number {
-  if (s.difficulty === 0 || enemy.kind === 'heavy' || enemy.kind === 'forge' || enemy.kind === 'core')
-    return 0
+  if (s.difficulty === 0 || ['heavy', 'forge', 'core', 'warden'].includes(enemy.kind)) return 0
   for (const shot of s.shots) {
     if (shot.hostile || shot.type === 9 || shot.age >= 0.8) continue
     const offset = enemy.p.clone().sub(shot.p)
@@ -467,6 +469,26 @@ function release(s: State, world: World, enemy: Enemy): void {
       }
       enemy.exposure = 1.54
       break
+    case 'warden': {
+      // Gitterstäbe: abwechselnd eine waagerechte und eine senkrechte Reihe, am Ende beide zugleich.
+      const reach = 3 + enemy.phase
+      const bar = (upright: boolean) =>
+        Array.from({ length: reach * 2 + 1 }, (_, i): [number, number] => {
+          const angle = (i - reach) * 0.13
+          return upright ? [0, angle] : [angle, 0]
+        })
+      if (enemy.phase > 0 && pattern % 3 === 2) {
+        enemyFire(s, world, enemy, aim, 4, power, [
+          [-0.09, 0],
+          [0.09, 0],
+        ])
+        if (enemy.phase === 2) deployMine(s, world, enemy, spread(aim, 0, -0.5), power)
+      } else if (enemy.phase === 2) {
+        enemyFire(s, world, enemy, aim, 1, power, [...bar(false), ...bar(true)])
+      } else enemyFire(s, world, enemy, aim, 1, power, bar(pattern % 2 === 1))
+      enemy.exposure = 1.46
+      break
+    }
     default:
       enemyFire(s, world, enemy, aim, profile.type, power)
   }

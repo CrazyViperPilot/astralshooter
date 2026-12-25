@@ -384,6 +384,124 @@ function lattice(
   for (const s of [-1, 1]) b.box(m.brass, f, u + s * w * 0.452, v, 0.99, 0.063, h * 0.94, 0.092, 0.82)
 }
 
+/** Schlafkapseln in Reihen übereinander. Hinter dem Glas liegt jeweils ein Mensch. */
+function capsules(b: Builder, m: Materials, f: Frame, u: number, low: number, w: number, h: number) {
+  const columns = Math.max(2, Math.floor(w / 2))
+  const rows = Math.max(2, Math.floor(h / 3))
+  b.box(m.dark, f, u, low + h / 2, 0.2, w, h, 0.4, 0.9)
+  for (let j = 0; j < rows; j++) {
+    const y = low + ((j + 0.5) * h) / rows
+    b.box(m.rubber, f, u, y - 1.32, 0.95, w * 0.98, 0.16, 1.5, 0.9)
+    for (let i = 0; i < columns; i++) {
+      const x = u + ((i + 0.5) / columns - 0.5) * w * 0.96
+      b.tube(m.trim, at(f, x, y - 1.2, 0.85), at(f, x, y - 0.98, 0.85), 0.8)
+      b.tube(m.trim, at(f, x, y + 0.98, 0.85), at(f, x, y + 1.2, 0.85), 0.8)
+      b.tube(m.amber, at(f, x, y - 0.98, 0.72), at(f, x, y + 0.98, 0.72), 0.6, 0.55)
+      // Umriss des Schlafenden
+      b.roll(m.rubber, f, x, y + 0.52, 1.24, 0.19, 0.2, 'round')
+      b.roll(m.rubber, f, x, y + 0.08, 1.24, 0.31, 0.18, 'round')
+      b.box(m.rubber, f, x, y - 0.42, 1.24, 0.36, 0.84, 0.18)
+      for (const side of [-1, 1]) b.box(m.steel, f, x + side * 0.66, y, 1.0, 0.13, 1.96, 0.72)
+      // Einzelne Lichter pulsen heller, damit die Wand nicht wie eine Tapete wirkt.
+      b.box((i * 7 + j * 5) % 6 ? m.faint : m.white, f, x, y + 1.09, 1.68, 0.3, 0.07, 0.05)
+    }
+  }
+}
+
+/** Eine Hälfte der Markentafel: vier Reihen zu sechs Marken. Rechts unten hängt die jüngste. */
+function tagBoard(
+  b: Builder,
+  m: Materials,
+  f: Frame,
+  u: number,
+  v: number,
+  w: number,
+  h: number,
+  last: boolean,
+) {
+  b.box(m.rubber, f, u, v, 0.55, w + 0.5, h + 0.5, 1.1, 0.8)
+  b.box(m.paint, f, u, v, 1.12, w, h, 0.1, 0.85)
+  for (const side of [-1, 1]) b.box(m.trim, f, u + (side * w) / 2, v, 1.2, 0.2, h + 0.3, 0.26, 0.9)
+  b.plane(
+    m.sign(
+      last ? 'Falken' : 'Markentafel',
+      last ? 'Marke 42 bis 48 · unter Tage' : 'Schicht Neun · 41 unter Tage',
+      m.palette.lamp,
+    ),
+    f,
+    u,
+    v + h / 2 - h * 0.11,
+    1.24,
+    w * 0.86,
+    h * 0.17,
+  )
+  for (let j = 0; j < 4; j++) {
+    const y = v + h * (0.2 - j * 0.185)
+    b.box(m.dark, f, u, y + h * 0.045, 1.22, w * 0.9, 0.07, 0.12)
+    for (let i = 0; i < 6; i++) {
+      const fresh = last && j === 3 && i === 5
+      const x = u + ((i + 0.5) / 6 - 0.5) * w * 0.88
+      const r = Math.min(w * 0.058, h * 0.07)
+      b.roll(m.steel, f, x, y + h * 0.045, 1.33, 0.05, 0.16, 'round')
+      b.roll(
+        fresh ? m.white : m.brass,
+        f,
+        x,
+        y - r * 0.6,
+        1.3,
+        r,
+        0.07,
+        'round',
+        fresh ? 1 : 0.8 + (i % 3) * 0.1,
+      )
+      b.box(m.dark, f, x, y - r * 0.6, 1.35, r * 1.1, r * 0.3, 0.02)
+    }
+  }
+}
+
+/** Wrack eines Falken: Rumpf, abgerissene Tragfläche, geborstene Kanzel. */
+function wreck(b: Builder, m: Materials, f: Frame, u: number, low: number, w: number) {
+  const s = w / 8
+  const v = low + 2.6 * s
+  b.box(m.paint, f, u, v, 2.6, 6.4 * s, 1.7 * s, 2.2 * s, 1.1, 0.32)
+  b.box(m.steel, f, u + 0.2 * s, v + 0.85 * s, 2.5, 4.4 * s, 0.6 * s, 1.5 * s, 1, 0.32)
+  b.box(m.dark, f, u - 3.4 * s, v - 1.12 * s, 2.6, 1.6 * s, 1.1 * s, 1.5 * s, 1, 0.32)
+  b.box(m.glass, f, u + 1.7 * s, v + 1.5 * s, 2.7, 1.8 * s, 0.7 * s, 1.1 * s, 0.6, 0.32)
+  b.box(m.trim, f, u + 1.2 * s, v + 1.75 * s, 3.1, 0.1 * s, 1.2 * s, 0.1 * s, 1, -0.4)
+  b.box(m.paint, f, u + 0.6 * s, v - 0.3 * s, 4.7, 2.2 * s, 0.24 * s, 3.2 * s, 1, 0.5)
+  b.box(m.paint, f, u - 1.9 * s, v + 2.6 * s, 1.5, 0.3 * s, 4.2 * s, 2 * s, 0.95, -0.7)
+  for (const side of [-1, 1]) {
+    b.roll(m.rubber, f, u - 2.6 * s, v - 0.8 * s + side * 0.55 * s, 3.75, 0.62 * s, 0.7 * s, 'cone')
+    b.ring(m.amber, f, u - 2.6 * s, v - 0.8 * s + side * 0.55 * s, 4.1, 0.45 * s)
+  }
+  for (let i = 0; i < 9; i++) {
+    const angle = i * 2.4
+    const r = (1.6 + i * 0.32) * s
+    const x = u + Math.cos(angle) * r
+    b.box(
+      i % 3 ? m.steel : m.paint,
+      f,
+      x,
+      low + 0.35 + (i % 2) * 0.2,
+      3 + Math.sin(angle) * 1.6,
+      0.9 * s,
+      0.12,
+      0.5 * s,
+      0.9,
+      angle,
+    )
+  }
+  b.plane(
+    m.sign('FALKE 06', 'Bergungsgeschwader · Halden', '#ffb27a', true),
+    f,
+    u + 0.2 * s,
+    v + 0.1 * s,
+    2.62 + 1.12 * s,
+    3.4 * s,
+    0.9 * s,
+  )
+}
+
 export function landmarks(
   b: Builder,
   primitives: Primitives,
@@ -422,7 +540,13 @@ export function landmarks(
         1.2,
         0.142,
       )
-      if (room.decor === 'dock' && theme === 2) {
+      if (room.decor === 'capsules') {
+        capsules(b, m, f, u, low + height * 0.14, twinWidth, height * 0.6)
+      } else if (room.decor === 'tags') {
+        tagBoard(b, m, f, u, low + height * 0.46, twinWidth * 0.94, height * 0.52, side > 0)
+      } else if (room.decor === 'wreck' && side > 0) {
+        wreck(b, m, f, u, low, twinWidth)
+      } else if (room.decor === 'dock' && theme === 2) {
         furnace(b, m, f, u, low + height * 0.45, twinWidth * 0.87, height * 0.74)
       } else if (theme === 5 && (room.decor === 'dock' || (room.decor === 'lattice' && side > 0))) {
         prism(b, m, f, u, low + height * 0.46, twinWidth * 0.91, height * 0.74)

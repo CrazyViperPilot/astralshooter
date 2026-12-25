@@ -3,6 +3,8 @@ import { objectives, target } from '../core/game'
 import type { State, Settings } from '../core/types'
 import type { World } from '../core/world'
 import { keyName } from '../core/input'
+import { speaker } from '../story/cast'
+import type { Comms } from './comms'
 import { esc } from './menu'
 const prim = ['Puls-Laser', 'Plasmawerfer', 'Gatling', 'Ionenkanone', 'Fusionskanone']
 const sec = ['Raketen', 'Lenkraketen', 'Schwarm', 'Sprengraketen', 'Minen']
@@ -18,6 +20,24 @@ let hurt = 0,
   distance = 0
 function gauge(label: string, n: number) {
   return `<div class="gauge">${label}<b>${Math.ceil(n)}</b><div><i style="width:${Math.max(0, Math.min(100, Math.ceil(n)))}%"></i></div></div>`
+}
+const radio = document.getElementById('comms')!
+/** Funkzeile unten in der Mitte, getrennt vom übrigen HUD, damit sie nicht flackert. */
+export function updateComms(comms: Comms, visible: boolean) {
+  const line = visible ? comms.current : undefined
+  radio.hidden = !line
+  if (!line) return
+  const { name, role, color, pitch } = speaker(line.who)
+  if (radio.dataset.line !== line.who + line.text) {
+    radio.dataset.line = line.who + line.text
+    radio.dataset.mood = pitch && pitch < 80 ? 'hostile' : ''
+    radio.style.setProperty('--voice', color)
+    radio.innerHTML = `<b>${esc(name)}<small>${esc(role)}</small></b><p><span></span><i></i></p>`
+  }
+  const [spoken, rest] = Array.from(radio.querySelectorAll('p > *'))
+  spoken.textContent = comms.spoken
+  // Der ungesprochene Rest hält den Platz frei, sonst springt der Kasten.
+  rest.textContent = line.text.slice(comms.spoken.length)
 }
 export function updateHud(s: State, world: World, camera: PerspectiveCamera, cfg: Settings, dt: number) {
   if (owner !== s) {

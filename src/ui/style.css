@@ -349,6 +349,57 @@ p {
   color: var(--aqua);
   font: 13px var(--mono);
 }
+.panel.story {
+  width: min(90vw, 720px);
+}
+.line {
+  border-left: 2px solid var(--voice);
+  padding: 0.05em 0 0.05em 0.9em;
+  margin-bottom: 0.85em;
+  animation: speak 0.45s both;
+  animation-delay: calc(var(--turn) * 0.32s);
+}
+.line b {
+  color: var(--voice);
+  letter-spacing: 0.05em;
+  font-size: 0.95em;
+}
+.line p {
+  color: #e9f1f8;
+  margin: 0;
+}
+.line.narrator {
+  border-color: transparent;
+  padding-left: 0;
+}
+.line.narrator p {
+  color: #b9cbdb;
+}
+@keyframes speak {
+  from {
+    opacity: 0;
+    transform: translateX(-9px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    animation: none;
+  }
+}
+.actions {
+  margin-top: 14px;
+  flex: none;
+}
+summary {
+  cursor: pointer;
+  padding: 0.5em 0;
+  color: #a9c1d6;
+}
+.names {
+  columns: 2;
+  line-height: 1.55;
+  color: #fff3c4;
+}
 #toast,
 #meter {
   position: fixed;
@@ -360,7 +411,7 @@ p {
 }
 #toast {
   left: 50%;
-  bottom: 12vh;
+  top: 19vh;
   transform: translateX(-50%);
   text-align: center;
   max-width: min(90%, 780px);

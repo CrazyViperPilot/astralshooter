@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "id": "shaft",
+  "name": "Schacht Neun",
+  "place": "Schacht Neun · Teufe 1 900 m",
+  "description": "Hier starb Schicht Neun. Niemand schießt, niemand antwortet. Steige zum Füllort hinab und sieh nach, wessen Marken noch am Brett hängen.",
+  "theme": 1,
+  "start": [0,0,3],
+  "briefing": [
+    {"who":"voss","text":"Falke 07, unter der Kryostation liegt Schacht Neun. Dort gibt es nichts für Sie. Keine Anlagen, keine Überlebenden."},
+    {"who":"voss","text":"Fliegen Sie durch bis zur Fertigung. Halten Sie nirgends an. Das ist ein Befehl."},
+    {"who":"jost","text":"Sie hat recht, da lebt keiner mehr. Flieg trotzdem ans Brett. Einer muss nachsehen, ob die Marken noch hängen."},
+    {"who":"mira","text":"In der Lampenstube steht ein Fernsprecher mit Aufzeichnung. Der letzte Anruf der Schicht. Den will ich hören."}
+  ],
+  "rooms": [
+    {"id":"dock","name":"Förderkorb Neun","at":[0,0,0],"size":[28,18,26],"rotation":0,"material":3,"light":"#f1b878","decor":"dock","sound":"dock"},
+    {"id":"bank","name":"Hängebank","at":[0,0,-44],"size":[34,22,28],"rotation":0,"material":5,"light":"#c98f5a","decor":"conveyor","sound":"storage"},
+    {"id":"head","name":"Schachtkopf","at":[0,0,-94],"size":[26,34,28],"rotation":0,"material":4,"light":"#f1b878","decor":"shaft","sound":"shaft"},
+    {"id":"lamps","name":"Lampenstube","at":[48,0,-94],"size":[28,18,26],"rotation":0,"material":6,"light":"#ffdca0","decor":"server","sound":"lab"},
+    {"id":"wash","name":"Waschkaue","at":[48,0,-44],"size":[26,18,24],"rotation":0,"material":7,"light":"#8abaff","decor":"storage","sound":"storage"},
+    {"id":"foreman","name":"Steigerkammer","at":[90,0,-94],"size":[22,16,20],"rotation":0,"material":6,"light":"#ffdca0","decor":"secret","sound":"secret","secret":true},
+    {"id":"vent","name":"Wetterschacht","at":[-50,0,-44],"size":[24,24,26],"rotation":0,"material":4,"light":"#8abaff","decor":"turbine","sound":"turbine"},
+    {"id":"mid","name":"Oberes Füllort","at":[0,-50,-94],"size":[30,22,30],"rotation":0,"material":5,"light":"#c98f5a","decor":"conveyor","sound":"blackout"},
+    {"id":"drift","name":"Wetterstrecke","at":[-50,-50,-44],"size":[24,18,26],"rotation":0,"material":4,"light":"#8abaff","decor":"blackout","sound":"blackout"},
+    {"id":"wreck","name":"Absturzstelle","at":[-50,-50,-94],"size":[38,28,34],"rotation":0,"material":4,"light":"#ff9a6a","decor":"wreck","sound":"blackout"},
+    {"id":"powder","name":"Sprengmittelkammer","at":[48,-50,-94],"size":[26,20,26],"rotation":0,"material":5,"light":"#f1b878","decor":"storage","sound":"storage"},
+    {"id":"goaf","name":"Alter Mann","at":[48,-50,-140],"size":[22,18,22],"rotation":0,"material":7,"light":"#c98f5a","decor":"secret","sound":"secret","secret":true},
+    {"id":"sink","name":"Abteufen","at":[0,-100,-94],"size":[26,32,28],"rotation":0,"material":4,"light":"#f1b878","decor":"excavator","sound":"shaft"},
+    {"id":"board","name":"Füllort Neun","at":[0,-100,-148],"size":[40,24,34],"rotation":0,"material":5,"light":"#ffcf94","decor":"tags","sound":"blackout"},
+    {"id":"raise","name":"Rettungsschacht","at":[-52,-100,-148],"size":[24,28,26],"rotation":0,"material":4,"light":"#ff8a5c","decor":"shaft","sound":"shaft"},
+    {"id":"cross","name":"Wetterkreuz","at":[-52,-50,-148],"size":[28,22,26],"rotation":0,"material":5,"light":"#ff8a5c","decor":"transit","sound":"transit"},
+    {"id":"haven","name":"Fluchtort","at":[-52,2,-148],"size":[28,22,26],"rotation":0,"material":6,"light":"#ffdca0","decor":"storage","sound":"storage"},
+    {"id":"exit","name":"Tagesbruch","at":[-52,2,-194],"size":[30,20,26],"rotation":0,"material":8,"light":"#6fffe0","decor":"egress","sound":"egress"}
+  ],
+  "links": [
+    {"a":"dock","b":"bank","door":"auto"},
+    {"a":"bank","b":"head"},
+    {"a":"bank","b":"wash"},
+    {"a":"wash","b":"lamps"},
+    {"a":"lamps","b":"head"},
+    {"a":"lamps","b":"foreman","door":"secret"},
+    {"a":"bank","b":"vent"},
+    {"a":"head","b":"mid","door":"mission","needs":"Letzten Anruf der Schicht Neun abhören"},
+    {"a":"vent","b":"drift","door":"mission","needs":"Letzten Anruf der Schicht Neun abhören"},
+    {"a":"drift","b":"wreck"},
+    {"a":"wreck","b":"mid"},
+    {"a":"mid","b":"powder"},
+    {"a":"powder","b":"goaf","door":"secret"},
+    {"a":"mid","b":"sink","door":"mission","needs":"Wrack der Falke 06 untersuchen"},
+    {"a":"sink","b":"board"},
+    {"a":"board","b":"raise","door":"mission","needs":"Markentafel lesen"},
+    {"a":"raise","b":"cross"},
+    {"a":"cross","b":"haven"},
+    {"a":"haven","b":"exit"}
+  ],
+  "items": [
+    {"type":"log","at":[-5,0,-7],"text":"Aushang, sechs Uhr früh: Schicht Neun fährt mit 41 Leuten ein. Steiger T. Voss. Wetter gut. Alles im Lot."},
+    {"type":"checkpoint","at":[0,0,-37]},
+    {"type":"energy","at":[-10,0,-50]},
+    {"type":"shield","at":[48,0,-40]},
+    {"type":"terminal","at":[48,1,-101],"text":"Aufzeichnung 08:42 Uhr, Anschluss Füllort Neun.","objective":"Letzten Anruf der Schicht Neun abhören"},
+    {"type":"log","at":[56,-2,-88],"text":"Kreide auf der Wand, viele Handschriften: Neunzehn Kaffeebecher. Ein Geburtstagskuchen, nicht angeschnitten. Für Pavel."},
+    {"type":"upgrade","at":[93,0,-97]},
+    {"type":"damage","at":[87,0,-91]},
+    {"type":"log","at":[90,-2,-101],"text":"Steigerbuch, T. Voss: Edda will, dass ich hochkomme und Büroarbeit mache. Ich habe gesagt, einer muss ja unten das Licht anlassen."},
+    {"type":"repair","at":[-50,2,-48]},
+    {"type":"checkpoint","at":[0,-50,-87]},
+    {"type":"terminal","at":[-50,-51,-103],"text":"Flugschreiber der Falke 06 ausgelesen.","objective":"Wrack der Falke 06 untersuchen"},
+    {"type":"workshop","at":[-62,-52,-86],"text":"Jemand hat hier Werkzeug bereitgelegt. Sauber sortiert. Schiff einsatzbereit."},
+    {"type":"energy","at":[-50,-50,-40]},
+    {"type":"rockets","at":[52,-50,-98]},
+    {"type":"ammo","at":[44,-50,-89]},
+    {"type":"barrel","at":[56,-55,-90]},
+    {"type":"invincible","at":[48,-50,-144]},
+    {"type":"rockets","at":[52,-50,-137]},
+    {"type":"shield","at":[0,-108,-90]},
+    {"type":"checkpoint","at":[0,-100,-137]},
+    {"type":"terminal","at":[0,-101,-158],"text":"Markentafel gelesen: 48 Marken.","objective":"Markentafel lesen"},
+    {"type":"repair","at":[-13,-100,-140]},
+    {"type":"energy","at":[-52,-104,-154]},
+    {"type":"shield","at":[-46,-50,-148]},
+    {"type":"exit","at":[-52,2,-200],"text":"Schacht Neun ist hinter dir eingestürzt."}
+  ],
+  "enemies": [
+    {"kind":"scout","at":[-60,-46,-100]},
+    {"kind":"scout","at":[-42,-55,-104]},
+    {"kind":"gunner","at":[-40,-45,-86]},
+    {"kind":"miner","at":[-59,-57,-90]},
+    {"kind":"sniper","at":[4,-94,-100]},
+    {"kind":"ghost","at":[44,-50,-138],"minDifficulty":1},
+    {"kind":"hunter","at":[4,-46,-100],"after":"Wrack der Falke 06 untersuchen"},
+    {"kind":"gunner","at":[-7,-53,-90],"after":"Wrack der Falke 06 untersuchen"},
+    {"kind":"scout","at":[-52,-48,-42],"after":"Wrack der Falke 06 untersuchen"},
+    {"kind":"miner","at":[-4,-108,-99],"after":"Wrack der Falke 06 untersuchen"},
+    {"kind":"hunter","at":[6,-103,-88],"after":"Wrack der Falke 06 untersuchen","minDifficulty":1},
+    {"kind":"hunter","at":[4,-96,-96],"after":"Markentafel lesen"},
+    {"kind":"gunner","at":[-4,-104,-92],"after":"Markentafel lesen"},
+    {"kind":"heavy","at":[-52,-92,-150],"after":"Markentafel lesen"},
+    {"kind":"scout","at":[-56,-52,-152],"after":"Markentafel lesen"},
+    {"kind":"ghost","at":[-46,-47,-144],"after":"Markentafel lesen"},
+    {"kind":"gunner","at":[-58,5,-152],"after":"Markentafel lesen"},
+    {"kind":"hunter","at":[-46,-1,-150],"after":"Markentafel lesen","minDifficulty":2}
+  ],
+  "radio": [
+    {"on":"start","lines":[
+      {"who":"mira","text":"Kein Kontakt. Gar keiner. Wo sind die alle hin?"}
+    ]},
+    {"on":"room","at":"bank","lines":[
+      {"who":"jost","text":"Hier hab ich gestanden, sechs Uhr früh, mit der Kiste voller Marken. Einundvierzig Hände."}
+    ]},
+    {"on":"goal","at":"Letzten Anruf der Schicht Neun abhören","lines":[
+      {"who":"tomas","text":"Hier Steiger Voss, Schacht Neun. Der Berg kommt runter. Wir sind einundvierzig."},
+      {"who":"tomas","text":"Schickt keinen hinterher. Hört ihr? Sagt meiner Schwester, sie soll keinen hinterherschicken."},
+      {"who":"jost","text":"Acht Uhr zweiundvierzig. Danach war die Leitung tot."},
+      {"who":"mira","text":"Steiger Voss. Das ist ihr Bruder."},
+      {"who":"lot","text":"Fahrschacht frei. Bitte langsam."}
+    ]},
+    {"on":"room","at":"mid","calm":24,"lines":[
+      {"who":"mira","text":"Kontakte im Westen. Sie bewegen sich nicht."},
+      {"who":"lot","text":"Nicht schießen. Sie halten Wache."}
+    ]},
+    {"on":"room","at":"wreck","calm":30,"lines":[
+      {"who":"jost","text":"Das ist ein Falke. Einer von unseren. Und sie stehen drum herum wie an einem Grab."}
+    ]},
+    {"on":"goal","at":"Wrack der Falke 06 untersuchen","lines":[
+      {"who":"noor","text":"Falke 06, Logbuch, letzter Eintrag. Die Kommandantin hat mir gerade die Steuerung abgestellt. Aus dem Orbit."},
+      {"who":"noor","text":"Dabei hatte ich nur gefragt, wozu die Schalter gut sind. Dem Nächsten baut sie den Sender vorher aus, wetten?"},
+      {"who":"noor","text":"An alle, die nach mir kommen: Schaltet nichts mehr ein."},
+      {"who":"mira","text":"Schaltet nichts mehr … Du hast schon drei geschaltet."},
+      {"who":"jost","text":"Das Cockpit ist leer. Die Gurte sind geöffnet, nicht gerissen. Jemand hat sie rausgeholt."}
+    ]},
+    {"on":"room","at":"sink","lines":[
+      {"who":"jost","text":"Füllort Neun. Langsam jetzt. Bitte."}
+    ]},
+    {"on":"room","at":"board","calm":30,"lines":[
+      {"who":"jost","text":"Da ist das Brett. Sie hängen noch alle."},
+      {"who":"lot","text":"Adam Brandt. Pavel Anders. Leyla Aksoy. Henrik Sund."},
+      {"who":"mira","text":"Es liest sie vor. In der Reihenfolge, in der sie hängen."}
+    ]},
+    {"on":"goal","at":"Markentafel lesen","lines":[
+      {"who":"lot","text":"Einundvierzig Marken. Dazu sechs: Falke 01 bis Falke 06."},
+      {"who":"lot","text":"Eine neue Marke. Falke 07."},
+      {"who":"mira","text":"Es hat dich dazugehängt. Neben die Toten."},
+      {"who":"riegel","text":"Nichts verlässt den Berg."},
+      {"who":"jost","text":"Der Schacht kommt runter! Nach Westen, in den Rettungsschacht, und dann hoch! Hoch!"}
+    ]}
+  ],
+  "debriefing": [
+    {"who":"voss","text":"Falke 07. Sie hatten Befehl, nicht anzuhalten."},
+    {"who":"voss","text":"Ja. Tomas war mein Bruder. Am Telefon um 8:42 Uhr, das war er. Was seitdem mit seiner Stimme spricht, ist er nicht."},
+    {"who":"mira","text":"Merkst du was? Von einer Fälschung redet sie nicht mehr. Falke 06 hat es gegeben."},
+    {"who":"jost","text":"Eins noch zum Brett. Ist einer tot und geborgen, nehmen wir seine Marke ab."},
+    {"who":"jost","text":"Da hängt nur, wen man noch holen will."}
+  ],
+  "next": "hive",
+  "escape": 70
+}

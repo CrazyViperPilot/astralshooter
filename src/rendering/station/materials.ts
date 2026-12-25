@@ -82,6 +82,26 @@ export const palettes: Palette[] = [
     lamp: '#a39dff',
     hazard: '#c379c9',
   },
+  {
+    name: 'SALZARCHIV',
+    steel: '#b3a596',
+    shade: '#5b483e',
+    trim: '#e2d4c0',
+    paint: '#8f5b3c',
+    accent: '#ffab4d',
+    lamp: '#ffe4b8',
+    hazard: '#d98a3c',
+  },
+  {
+    name: 'HOHE WARTE',
+    steel: '#c6cacc',
+    shade: '#3b424b',
+    trim: '#e8e4d8',
+    paint: '#8d98a3',
+    accent: '#e0a93a',
+    lamp: '#eef5ff',
+    hazard: '#e0a93a',
+  },
 ]
 
 const surfaces = [

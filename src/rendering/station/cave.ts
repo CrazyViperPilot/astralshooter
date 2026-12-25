@@ -150,7 +150,7 @@ const atMouth = (terrain: Terrain, p: Vector3) =>
 /** Erzeugt das Netz der Wandfläche, getrennt nach Räumen und Gängen. */
 export function caveMeshes(terrain: Terrain, level: Level): CaveMeshes {
   const { cell, chambers, tunnels } = terrain
-  const flat = terrain.theme === 0
+  const flat = terrain.flat
   const surfaces = [...chambers, ...tunnels].map(() => new Surface(terrain, flat))
   const inside = (box: { min: number[]; max: number[] }, x: number, y: number, z: number) =>
     x >= box.min[0] &&

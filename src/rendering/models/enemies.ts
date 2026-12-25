@@ -16,6 +16,7 @@ export const enemyColors: Record<Kind, number> = {
   forge: 0xff4b2c,
   queen: 0x37edbb,
   core: 0xa584ff,
+  warden: 0xffb52e,
 }
 
 const carbon = 0x1b2129
@@ -1131,6 +1132,69 @@ const shapes: Record<Kind, (body: Sculpt, color: number) => void> = {
       )
     }
     body.part('aft').orb([0, 0, 0.82], [0.16, 0.16, 0.14], color, 1.6, 12)
+  },
+  /** Der Riegel: ein wanderndes Schloss. Nichts an ihm ist gewachsen. */
+  warden(body, color) {
+    const shell = 0xcfcabd
+    const gold = 0xb98a34
+    const dark = 0x1c2026
+    body.block([0, 0, 0.1], [0.62, 0.62, 0.42], dark)
+    body.block([0, 0, 0.12], [0.7, 0.46, 0.34], shell)
+    body.block([0, 0, 0.12], [0.46, 0.7, 0.34], shell)
+    body.block([0, 0, 0.56], [0.36, 0.36, 0.12], gold)
+    body.block([0, 0, -0.36], [0.44, 0.44, 0.08], gold, 0, Math.PI / 4)
+    body.block([0, 0, -0.42], [0.36, 0.36, 0.06], dark, 0, Math.PI / 4)
+    // Schlüsselloch
+    const hole = body.part('weak', [0, 0, -0.5])
+    hole.orb([0, 0.1, -0.48], [0.17, 0.17, 0.08], color, 1.6, 18)
+    hole.block([0, -0.12, -0.48], [0.065, 0.19, 0.06], color, 1.6)
+    hole.orb([0, 0.1, -0.545], [0.07, 0.07, 0.04], 0xffffff, 2.4, 12)
+    const ring = body.part('rotor')
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2
+      const at: Point = [Math.cos(angle) * 0.95, Math.sin(angle) * 0.95, 0.24]
+      ring.block(at, [0.075, 0.2, 0.09], i % 2 ? gold : shell, 0, angle)
+      if (i % 4 === 0) ring.block([at[0] * 1.03, at[1] * 1.03, 0.13], [0.05, 0.12, 0.03], color, 1.8, angle)
+    }
+    for (let i = 0; i < 4; i++) {
+      const angle = (i / 4) * Math.PI * 2 + Math.PI / 4
+      const c = Math.cos(angle)
+      const s = Math.sin(angle)
+      const on = (r: number, z: number): Point => [c * r, s * r, z]
+      // Klammern schnappen auf, bevor der Riegel feuert.
+      const arm = body.joint(on(0.66, 0.16), {
+        swing: [s * 0.07, -c * 0.07, 0],
+        speed: 1.1,
+        phase: i * 1.6,
+        flare: [s * -0.55, c * 0.55, 0],
+      })
+      arm.block(on(0.96, 0.1), [0.34, 0.15, 0.16], shell, 0, angle)
+      arm.block(on(0.98, 0.1), [0.3, 0.17, 0.07], dark, 0, angle)
+      arm.block(on(1.24, -0.06), [0.13, 0.19, 0.26], gold, 0, angle)
+      const claw = arm.joint(on(1.24, -0.22), {
+        swing: [s * 0.05, -c * 0.05, 0],
+        speed: 1.1,
+        phase: i * 1.6 + 0.8,
+        flare: [s * 0.3, c * -0.3, 0],
+      })
+      claw.block(on(1.24, -0.52), [0.1, 0.15, 0.34], shell, 0, angle)
+      claw.block(on(1.13, -0.5), [0.025, 0.06, 0.28], color, 1.5, angle)
+      claw.block(on(1.12, -0.82), [0.2, 0.13, 0.07], dark, 0, angle)
+      // Bolzen zwischen den Klammern
+      const between = angle + Math.PI / 4
+      const x = Math.cos(between)
+      const y = Math.sin(between)
+      const bolt = body.joint([x * 0.7, y * 0.7, 0.1], {
+        swing: [0, 0, 0.05],
+        speed: 1.7,
+        phase: i,
+        flare: [y * 0.16, x * -0.16, 0],
+      })
+      bolt.block([x * 0.92, y * 0.92, 0.02], [0.3, 0.09, 0.09], gold, 0, between)
+      bolt.block([x * 1.24, y * 1.24, 0.02], [0.07, 0.13, 0.13], dark, 0, between)
+      bolt.block([x * 1.32, y * 1.32, 0.02], [0.02, 0.08, 0.08], color, 1.7, between)
+    }
+    body.part('aft').orb([0, 0, 0.7], [0.18, 0.18, 0.09], color, 1.6, 12)
   },
 }
 

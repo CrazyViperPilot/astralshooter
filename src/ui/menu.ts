@@ -1,6 +1,7 @@
 import { bindings } from '../core/storage'
 import { keyName } from '../core/input'
-import type { Settings } from '../core/types'
+import type { Line, Settings } from '../core/types'
+import { speaker } from '../story/cast'
 export const ui = document.querySelector<HTMLElement>('#ui')!
 export const shade = document.querySelector<HTMLElement>('#shade')!
 export const esc = (txt: unknown) =>
@@ -22,6 +23,7 @@ const glyphs: Record<string, string> = {
   full: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
   next: 'M8 5l7 7-7 7',
   back: 'M20 12H4m7-7-7 7 7 7',
+  chronicle: 'M4 4h7q1 0 1 2q0-2 1-2h7v15h-7q-1 0-1 1q0-1-1-1H4zM12 6v14',
   edit: 'M3 21l5-1 13-13-4-4L4 16zM14 6l4 4',
 }
 export const icon = (name: string) =>
@@ -33,9 +35,24 @@ export function home(hasSave: boolean, muted: boolean, vrAvailable = false) {
   shade.className = 'orbit'
   ui.innerHTML = `<section class="home"><header><img src="./mark.svg" alt=""> <b>ASTRAL</b><i></i> FLOTTE 07 <aside><button data-id="mute" aria-label="Ton umschalten" title="Ton umschalten">${icon(muted ? 'mute' : 'volume')}</button><button data-id="full" aria-label="Vollbild" title="Vollbild">${icon('full')}</button></aside></header>
  <div class="stack"><h1>ASTRAL<br><em>SHOOTER</em></h1>
- <nav>${vrAvailable ? button('vr', 'VR starten', 'play') : ''}${hasSave ? button('continue', 'Fortsetzen', 'continue', true) : ''}${button('new', 'Neues Spiel', 'play', !hasSave)}${!hasSave ? button('continue', 'Fortsetzen', 'continue', false, true) : ''}${button('load', 'Spiel laden', 'load')}${button('levels', 'Levelauswahl', 'levels')}<hr>${button('settings', 'Einstellungen', 'settings')}${button('keys', 'Steuerung', 'keys')}${button('credits', 'Credits', 'credits')}</nav></div>
+ <nav>${vrAvailable ? button('vr', 'VR starten', 'play') : ''}${hasSave ? button('continue', 'Fortsetzen', 'continue', true) : ''}${button('new', 'Neues Spiel', 'play', !hasSave)}${!hasSave ? button('continue', 'Fortsetzen', 'continue', false, true) : ''}${button('load', 'Spiel laden', 'load')}${button('levels', 'Kampagne', 'levels')}${button('chronicle', 'Chronik', 'chronicle')}<hr>${button('settings', 'Einstellungen', 'settings')}${button('keys', 'Steuerung', 'keys')}${button('credits', 'Credits', 'credits')}</nav></div>
  <div class="callout"><b>FALKE <strong>07</strong></b><small>TAKTISCHER ABFANGJÄGER</small></div>
  <footer><span><kbd>↑</kbd> <kbd>↓</kbd> Navigieren</span><span><kbd>↵</kbd> Auswählen</span><a href="./editor.html">${icon('edit')} Level-Editor</a></footer></section>`
+}
+/** Wortwechsel mit Namen und Farbe. Zeilen ohne Sprecher sind Erzähltext. */
+export const transcript = (lines: Line[]) =>
+  lines
+    .map(({ who, text }, i) => {
+      const { name, color } = speaker(who)
+      return `<div class="line${who ? '' : ' narrator'}" style="--voice:${color};--turn:${i}">${who ? `<b>${esc(name)}</b>` : ''}<p>${esc(text)}</p></div>`
+    })
+    .join('')
+/** Erzählseite: Text rollt, die Schaltflächen darunter bleiben sichtbar. */
+export function page(tag: string, title: string, body: string, actions: string) {
+  panel(tag, title, body, false)
+  const section = ui.querySelector('.panel')!
+  section.classList.add('story')
+  section.insertAdjacentHTML('beforeend', `<div class="actions">${actions}</div>`)
 }
 export function panel(tag: string, title: string, body: string, back = true) {
   shade.className = 'dim'

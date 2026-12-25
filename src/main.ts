@@ -8,9 +8,9 @@ import { Sound } from './audio/sound'
 import { createState, tick } from './core/game'
 import { World } from './core/world'
 import { Controls } from './core/input'
-import { defaults, settings, put, get, read, restore, encode } from './core/storage'
+import { defaults, settings, put, get, read, reached, restore, encode } from './core/storage'
 import { advance, stats } from './core/campaign'
-import type { State, Level } from './core/types'
+import type { Line, State, Level } from './core/types'
 import { Orbit } from './rendering/orbit'
 import { View } from './rendering/view'
 import { Debug } from './rendering/debug'
@@ -27,9 +27,16 @@ import {
   home,
   options,
   keyPanel,
+  page,
   toast,
+  transcript,
 } from './ui/menu'
-import { hud, updateHud } from './ui/hud'
+import { hud, updateComms, updateHud } from './ui/hud'
+import { Comms, speaking } from './ui/comms'
+import { speaker } from './story/cast'
+import { actOf, acts, epilogue, prologue, sheets, shiftNine, title } from './story/campaign'
+import type { Page } from './story/campaign'
+import { chronicle, foundLogs, heardLines, record } from './story/chronicle'
 import { StarMap } from './ui/map'
 import { download, importSave, latest, showSaves, store } from './ui/saves'
 
@@ -41,7 +48,7 @@ const meter = document.getElementById('meter')!
 const input = new Controls(),
   sound = new Sound()
 let cfg = settings(),
-  unlocked = Math.max(1, Number(get('progress')) || 1)
+  unlocked = reached()
 let renderer: WebGLRenderer, orbit: Orbit
 let view: View | undefined, debug: Debug | undefined, starMap: StarMap | undefined
 let state: State,
@@ -60,6 +67,13 @@ let previous = 0,
   elapsed = 0,
   menuTime = 0,
   lastAuto = 0
+const comms = new Comms((line) => sound.radio(speaker(line.who).pitch, speaking(line)))
+// Mission hinter der Lagebesprechung, noch nicht gestartet
+let ahead: State | undefined
+// Funk, der beim Erreichen des Ausgangs noch nicht gesprochen war
+let unsaid: Line[] = []
+// Erzählseiten auf der Tafel im VR-Cockpit
+let pages: Page[] = []
 const step = 1 / 90
 const normal = () => !testing && !debugging
 function prefs() {
@@ -161,7 +175,7 @@ async function enterVR(mode: string) {
     if (vr !== session) return
     if (session.supportedFrameRates?.includes(72)) session.updateTargetFrameRate?.(72).catch(() => {})
 
-    if (next) begin(next)
+    if (next) mode === 'load' ? begin(next) : brief(next, true)
     else {
       dirty = true
       play()
@@ -203,6 +217,10 @@ function vrStep() {
       put('vrComfort', comfort ? 'on' : 'off')
     }
     if (controls.input.use) {
+      if (state.status !== 'dead' && pages.length) {
+        pages.shift()
+        if (pages.length) return
+      }
       if (state.status === 'playing') {
         suspended = false
         sound.start()
@@ -233,6 +251,7 @@ function pointer() {
   }
 }
 function stopFlight() {
+  updateComms(comms, false)
   input.clear()
   sound.pause()
   document.exitPointerLock?.()
@@ -248,15 +267,49 @@ function dispose() {
   starMap?.dispose()
   view = debug = starMap = undefined
 }
-function menu() {
-  screen = 'home'
+/** Beendet den Flug und zeigt wieder den Mond aus dem Orbit. */
+function toOrbit() {
   stopFlight()
   dispose()
+  comms.clear()
   renderer.toneMapping = NoToneMapping
   renderer.toneMappingExposure = 1
   renderer.setPixelRatio(Math.min(1, cfg.resolution))
   renderer.setSize(innerWidth, innerHeight, false)
+}
+function menu() {
+  screen = 'home'
+  toOrbit()
   home(!!latest(), !cfg.master, vrAvailable)
+}
+const briefing = ({ id, name, place, briefing: lines = [] }: Level): Page => ({
+  tag: [actOf(id), place].filter(Boolean).join('  ·  '),
+  title: name,
+  lines,
+  next: 'Mission starten',
+})
+/** Lagebesprechung vor der Mission. Im Headset erscheint sie auf der Tafel im Cockpit. */
+function brief(s: State, intro = false) {
+  const { level } = s
+  const story = intro && level === levels[0]
+  if (!level.briefing) {
+    begin(s)
+    return
+  }
+  if (vr) {
+    begin(s)
+    pages = [...(story ? [prologue] : []), briefing(level)].flatMap((entry) => sheets(entry))
+    return
+  }
+  ahead = s
+  screen = 'briefing'
+  const entry = story ? prologue : briefing(level)
+  page(
+    entry.tag,
+    entry.title,
+    transcript(entry.lines),
+    button(story ? 'brief' : 'launch', entry.next, 'play', true) + button('back', 'Zurück', 'back'),
+  )
 }
 function play() {
   if (dirty) {
@@ -285,6 +338,9 @@ function play() {
 }
 function begin(s: State, fresh = true) {
   dispose()
+  comms.clear()
+  unsaid = []
+  pages = []
   state = s
   world = new World(s.level)
   selected = s.level
@@ -304,7 +360,8 @@ function load(raw: string | null) {
     const level = levels.find((l) => l.id === rec.level)!
     const saved = restore(raw, level)
     progress(rec.unlocked)
-    begin(saved)
+    if (saved.time === 0) brief(saved, true)
+    else begin(saved)
     entry = encode(createState(level, saved.difficulty), unlocked)
   } catch {
     toast('Dieser Spielstand lässt sich nicht laden.')
@@ -313,7 +370,7 @@ function load(raw: string | null) {
 function pause() {
   screen = 'pause'
   stopFlight()
-  const logs = state.items.filter((i) => (i.type === 'log' || i.type === 'rescue') && i.used).length
+  const logs = state.heard.length + state.items.filter((i) => i.type === 'log' && i.used).length
   panel(
     'Flug unterbrochen',
     state.level.name,
@@ -331,6 +388,7 @@ function pause() {
 function finish() {
   stopFlight()
   const won = state.status === 'won'
+  unsaid.push(...comms.drain())
   screen = 'result'
   if (!won) {
     panel(
@@ -349,16 +407,75 @@ function finish() {
     progress(levels.findIndex((l) => l.id === state.level.next) + 1)
     if (normal()) store('auto', advance(state, levels), unlocked)
   } else if (normal()) put('completed', '1')
-  panel(
-    more ? 'Mission abgeschlossen' : 'Übertragung beendet',
-    more ? state.level.name : testing ? 'Test erfolgreich' : 'Kampagne abgeschlossen',
-    (!more && !testing
-      ? '<p>Die Singularität verstummt. Aus den sechs Stationen melden sich die ersten Überlebenden. Falke 07 hat den Orbit erreicht.</p>'
-      : '') +
-      stats(state) +
-      button(more ? 'next' : 'credits', more ? 'Nächste Mission' : 'Abspann', 'play', true) +
-      button('home', 'Hauptmenü'),
-    false,
+  if (normal()) record(state)
+  const lines = [...unsaid, ...(state.level.debriefing ?? [])]
+  const outcome = more ? 'Mission abgeschlossen' : testing ? 'Test erfolgreich' : 'Kampagne abgeschlossen'
+  if (vr) {
+    const story = [
+      { tag: outcome, title: state.level.name, lines, next: more ? 'Nächste Mission' : 'Weiter' },
+    ]
+    if (lines.length) pages = [...story, ...(more ? [] : epilogue)].flatMap((entry) => sheets(entry))
+  }
+  page(
+    outcome,
+    state.level.name,
+    transcript(lines) +
+      `<details${lines.length ? '' : ' open'}><summary>Flugdaten</summary>${stats(state)}</details>`,
+    (testing
+      ? ''
+      : button(more ? 'next' : 'epilogue-0', more ? 'Nächste Mission' : 'Zum Appell', 'play', true)) +
+      button('home', testing ? 'Zurück zum Editor' : 'Hauptmenü', 'back'),
+  )
+}
+/** Schlussappell vor dem Mond im Orbit. */
+function showEpilogue(n: number) {
+  if (view) toOrbit()
+  screen = 'epilogue'
+  const { tag, title: heading, lines, next } = epilogue[n]
+  const last = n === epilogue.length - 1
+  // Falke 07 meldet sich zum ersten Mal selbst.
+  if (last) sound.radio(196, 0.7)
+  page(
+    tag,
+    heading,
+    transcript(lines),
+    button(last ? 'credits' : 'epilogue-' + (n + 1), next, last ? 'play' : '', true),
+  )
+  shade.className = 'orbit'
+}
+function showChronicle(n?: number) {
+  const all = chronicle()
+  const done = get('completed') === '1'
+  if (n === undefined) {
+    screen = 'chronicle'
+    const list = levels.flatMap((level, i) =>
+      all[level.id] ? [button('chronicle-' + i, esc(level.name), 'chronicle')] : [],
+    )
+    panel(
+      title,
+      'Chronik',
+      list.length
+        ? '<p>Alles, was du bisher gehört und gefunden hast.</p>' +
+            list.join('') +
+            (done ? button('epilogue-0', 'Der Appell', 'play') : '')
+        : '<p>Noch keine Einträge. Die Chronik füllt sich mit Funksprüchen und Logbüchern deiner Flüge.</p>',
+    )
+    return
+  }
+  screen = 'chapter'
+  const level = levels[n]
+  const entry = all[level.id]
+  const total = level.items.filter(({ type }) => type === 'log').length
+  const section = (heading: string, lines: Line[] = []) =>
+    lines.length ? `<h3>${heading}</h3>` + transcript(lines) : ''
+  page(
+    [actOf(level.id), level.place].filter(Boolean).join('  ·  '),
+    level.name,
+    section('Lagebesprechung', level.briefing) +
+      section('Funk', heardLines(level, entry.radio)) +
+      section(`Logbücher · ${entry.logs.length} / ${total}`, foundLogs(level, entry.logs)) +
+      (entry.done ? section('Nachbesprechung', level.debriefing) : ''),
+    button('chronicle', 'Zurück zur Chronik', 'back'),
   )
 }
 function map() {
@@ -378,7 +495,11 @@ function back() {
     case 'map':
       play()
       break
+    case 'chapter':
+      showChronicle()
+      break
     case 'result':
+    case 'epilogue':
     case 'home':
     case 'loading':
       break
@@ -396,6 +517,7 @@ function action(k: string) {
   const p = state.player
   if (k === 'use') input.use = true
   if (k === 'pause') pause()
+  if (k === 'comms') comms.skip()
   if (k === 'map') map()
   if (k === 'cycle') p.primary = (p.primary + 1) % 5
   if (k === 'missile') p.secondary = (p.secondary + 1) % 5
@@ -467,36 +589,53 @@ function choose(id: string) {
       load(get(latest()!))
       return
     case 'next':
-      begin(advance(state, levels))
+      brief(advance(state, levels))
+      return
+    case 'brief':
+      brief(ahead!)
+      return
+    case 'launch':
+      begin(ahead!)
+      return
+    case 'epilogue':
+      showEpilogue(Number(n))
+      return
+    case 'chronicle':
+      showChronicle(n === undefined ? undefined : Number(n))
       return
     case 'new':
     case 'level':
       selected = levels[k === 'new' ? 0 : Number(n)]
       screen = 'difficulty'
-      difficulty(
-        selected.name,
-        (selected === levels[0]
-          ? '2387. Eine Maschinenintelligenz kontrolliert die Bergbaustationen. Finde die Überlebenden und unterbrich das Signal. '
-          : '') + selected.description,
-      )
+      difficulty(selected.name, selected.description)
       return
     case 'start':
-      begin(createState(selected, Number(n)))
+      brief(createState(selected, Number(n)), true)
       return
     case 'levels':
       screen = k
       panel(
+        title,
         'Kampagne',
-        'Levelauswahl',
-        levels
-          .map((l, i) =>
-            button(
-              'level-' + i,
-              String(i + 1).padStart(2, '0') + '　' + esc(l.name) + (i >= unlocked ? ' · Gesperrt' : ''),
-              '',
-              false,
-              i >= unlocked,
-            ),
+        acts
+          .map(
+            (act) =>
+              `<h3>${act.name}</h3>` +
+              levels
+                .map((l, i) => {
+                  if (!act.levels.includes(l.id)) return ''
+                  // Die Namen späterer Stationen verraten schon zu viel.
+                  const locked = i >= unlocked
+                  const label = locked ? 'Noch nicht erreicht' : esc(l.name)
+                  return button(
+                    'level-' + i,
+                    String(i + 1).padStart(2, '0') + '　' + label,
+                    '',
+                    false,
+                    locked,
+                  )
+                })
+                .join(''),
           )
           .join(''),
       )
@@ -510,10 +649,15 @@ function choose(id: string) {
           esc(state.level.description) +
           '</p>' +
           stats(state) +
-          state.items
-            .filter((i) => (i.type === 'log' || i.type === 'rescue') && i.used)
-            .map((i) => '<p>' + esc(i.text) + '</p>')
-            .join(''),
+          '<h3>Funk</h3>' +
+          transcript(heardLines(state.level, state.heard)) +
+          '<h3>Logbücher</h3>' +
+          transcript(
+            foundLogs(
+              state.level,
+              state.items.flatMap((item, i) => (item.used ? [i] : [])),
+            ),
+          ),
       )
       return
     case 'credits':
@@ -521,7 +665,10 @@ function choose(id: string) {
       panel(
         'Astralshooter',
         'Abspann',
-        '<p>Falke 07 kehrt zur Flotte zurück.</p><h3>Entwicklung</h3><p>CrazyViperPilot · Konzeption und Produktion<br>Codex · Programmierung, Grafik und Klang</p><h3>Technik</h3><p>Three.js · Web Audio · TypeScript · Vite</p><h3>Schriften</h3><p>Orbitron · Rajdhani · IBM Plex Mono</p>' +
+        (get('completed') === '1'
+          ? '<h3>Schicht Neun</h3><p class="names">' + shiftNine.map(esc).join('<br>') + '</p>'
+          : '') +
+          '<h3>Entwicklung</h3><p>CrazyViperPilot · Konzeption und Produktion<br>Codex · Programmierung, Grafik und Klang</p><h3>Technik</h3><p>Three.js · Web Audio · TypeScript · Vite</p><h3>Schriften</h3><p>Orbitron · Rajdhani · IBM Plex Mono</p>' +
           button('home', 'Hauptmenü', 'back'),
       )
       return
@@ -689,12 +836,17 @@ window.addEventListener('resize', () => {
   if (view) view.resize(cfg)
   else renderer?.setSize(innerWidth, innerHeight, false)
 })
+/** Leitet neuen Funk an die Anzeige und hält ihn in der Chronik fest. */
+function listen(s: State) {
+  comms.receive(s)
+  if (normal() && s.events.some(({ type, who }) => type === 'radio' || (type === 'message' && who))) record(s)
+}
 function frame(now: number) {
   if (entering) return
   const delta = Math.max(0, (now - previous) / 1000)
   previous = now
   if (!view) {
-    if (now - menuTime > (screen === 'home' ? 33 : 120)) {
+    if (now - menuTime > (screen === 'home' || screen === 'epilogue' ? 33 : 120)) {
       renderer.info.reset()
       orbit.draw(renderer, now * 0.001)
       menuTime = now
@@ -717,7 +869,9 @@ function frame(now: number) {
       vrStep()
     }
     if (!vr || !deck || !view) return
-    deck.draw(state, world, suspended, connected, comfort, now, cfg.monitor)
+    listen(state)
+    if (!suspended) comms.update(dt, state.escape > 0)
+    deck.draw(state, world, suspended, connected, comfort, now, cfg.monitor, comms, pages[0])
     view.draw(state, suspended ? 0 : dt, vrCfg, deck.head)
     if (!suspended) sound.update(state, world, dt, deck.head)
     for (const event of state.events)
@@ -751,8 +905,12 @@ function frame(now: number) {
   sound.update(s, world, dt)
   view.draw(s, dt, cfg)
   updateHud(s, world, view.camera, cfg, dt)
+  listen(s)
+  comms.update(dt, s.escape > 0)
+  updateComms(comms, s.status === 'playing')
   for (const event of s.events) {
-    if (event.type === 'message' && event.text) toast(event.text, event.text.length > 50 ? 7000 : 2800)
+    if (event.type === 'message' && event.text && !event.who)
+      toast(event.text, event.text.length > 50 ? 7000 : 2800)
     if (event.type === 'checkpoint' && s.status === 'playing') {
       checkpoint = encode(s, unlocked)
       if (normal()) store('auto', s, unlocked)

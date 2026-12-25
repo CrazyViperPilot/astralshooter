@@ -158,9 +158,22 @@ export const profiles: Record<Kind, EnemyProfile> = {
     power: 17,
     score: 2300,
   },
+  warden: {
+    hp: 560,
+    radius: 2.6,
+    speed: 7,
+    acceleration: 12,
+    range: 23,
+    sight: 84,
+    reaction: 0.6,
+    cooldown: 2.05,
+    type: 1,
+    power: 14,
+    score: 3000,
+  },
 }
 
-export const bossKinds = ['forge', 'queen', 'core'] as const
+export const bossKinds = ['forge', 'queen', 'core', 'warden'] as const
 export const isBoss = (kind: Kind): kind is (typeof bossKinds)[number] =>
   bossKinds.some((boss) => boss === kind)
 export const difficultyDamage = [0.64, 0.88, 1, 1.19]

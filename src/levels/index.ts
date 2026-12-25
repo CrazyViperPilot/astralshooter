@@ -1,4 +1,4 @@
-import { itemTypes, kinds } from '../core/types'
+import { cues, itemTypes, kinds } from '../core/types'
 import type { Level, Link, Room, XYZ } from '../core/types'
 
 export const roomAssets = [
@@ -25,6 +25,9 @@ export const roomAssets = [
   'egress',
   'seal',
   'secret',
+  'capsules',
+  'tags',
+  'wreck',
 ] as const
 export const doors = ['auto', 'red', 'blue', 'secret', 'mission'] as const
 const objectiveItems = ['terminal', 'machine', 'factory', 'barrel', 'rescue']
@@ -73,6 +76,8 @@ function validateLink(value: unknown, errors: string[], index: number): void {
   }
   if (!id(value.a) || !id(value.b)) errors.push(`${path}: Zwei gültige Raum-IDs sind erforderlich.`)
   if (value.door !== undefined && !oneOf(value.door, doors)) errors.push(`${path}: Türtyp ist unbekannt.`)
+  if (value.needs !== undefined && (!label(value.needs) || value.door !== 'mission'))
+    errors.push(`${path}: Nur ein Missionsschott kann auf ein einzelnes Missionsziel warten.`)
 }
 
 function validateItem(value: unknown, errors: string[], index: number): void {
@@ -84,6 +89,7 @@ function validateItem(value: unknown, errors: string[], index: number): void {
   if (!oneOf(value.type, itemTypes)) errors.push(`${path}: Objekttyp ist unbekannt.`)
   if (!xyz(value.at)) errors.push(`${path}: Ungültige Position (X, Y, Z).`)
   if (value.text !== undefined && typeof value.text !== 'string') errors.push(`${path}: Text erwartet.`)
+  if (value.who !== undefined && !label(value.who)) errors.push(`${path}: Sprecher erwartet.`)
   if (value.objective !== undefined && (!label(value.objective) || !oneOf(value.type, objectiveItems))) {
     errors.push(
       `${path}: Ein Missionsziel braucht eine Bezeichnung und ein Terminal, eine Maschine, eine Fabrik, eine Rettungskapsel oder ein Fass.`,
@@ -103,6 +109,35 @@ function validateEnemy(value: unknown, errors: string[], index: number): void {
     errors.push(`${path}: Schwierigkeitsgrenze muss 0–3 betragen.`)
   if (value.objective !== undefined && !label(value.objective))
     errors.push(`${path}: Missionsziel braucht eine Bezeichnung.`)
+  if (value.after !== undefined && (!label(value.after) || value.objective !== undefined))
+    errors.push(`${path}: Verstärkung wartet auf ein Missionsziel und kann selbst keines sein.`)
+}
+
+function validateLines(value: unknown, errors: string[], path: string): void {
+  if (!Array.isArray(value) || !value.length) {
+    errors.push(`${path}: Mindestens eine Funkzeile erwartet.`)
+    return
+  }
+  value.forEach((line, i) => {
+    if (!record(line) || !label(line.who) || !label(line.text) || line.text.length > 240)
+      errors.push(`${path}, Zeile ${i + 1}: Sprecher und Text (höchstens 240 Zeichen) erwartet.`)
+  })
+}
+
+function validateRadio(value: unknown, errors: string[], index: number): void {
+  const path = `Funkspruch ${index + 1}`
+  if (!record(value)) {
+    errors.push(`${path}: Objekt erwartet.`)
+    return
+  }
+  if (!oneOf(value.on, cues)) errors.push(`${path}: Anlass ist unbekannt.`)
+  if (['room', 'goal', 'log'].includes(value.on as string) && !label(value.at))
+    errors.push(`${path}: Raum, Missionsziel oder Logbuch fehlt.`)
+  if (value.on === 'boss' && value.at !== '1' && value.at !== '2')
+    errors.push(`${path}: Bossphase muss 1 oder 2 sein.`)
+  if (value.calm !== undefined && (!finite(value.calm) || value.calm <= 0 || value.calm > 30))
+    errors.push(`${path}: Funkstille muss zwischen 0 und 30 Sekunden dauern.`)
+  validateLines(value.lines, errors, path)
 }
 
 export function linkAxis(a: Room, b: Room): 0 | 1 | 2 | undefined {
@@ -139,7 +174,7 @@ function analyzeGraph(level: Level, errors: string[]): void {
         errors.push(`Räume „${room.id}“ und „${other.id}“ berühren sich ohne Korridor.`)
     }
   })
-  const arcs = new Map(level.rooms.map((room) => [room.id, [] as { room: string; door: Link['door'] }[]]))
+  const arcs = new Map(level.rooms.map((room) => [room.id, [] as { room: string; link: Link }[]]))
   const pairs = new Set<string>()
   const tunnels: {
     at: XYZ
@@ -188,8 +223,8 @@ function analyzeGraph(level: Level, errors: string[]): void {
         errors.push(`Verbindung ${name}: Korridor schneidet ${tunnel.name}.`)
     }
     tunnels.push({ at, size, name, near: near.id, far: far.id, axis, door: link.door })
-    arcs.get(a.id)?.push({ room: b.id, door: link.door })
-    arcs.get(b.id)?.push({ room: a.id, door: link.door })
+    arcs.get(a.id)?.push({ room: b.id, link })
+    arcs.get(b.id)?.push({ room: a.id, link })
   }
   function position(point: XYZ, margin: number): string | undefined {
     const room = level.rooms.find((entry) => contains(entry.at, entry.size, point, margin))
@@ -203,7 +238,7 @@ function analyzeGraph(level: Level, errors: string[]): void {
   const start = level.rooms.find((room) => contains(room.at, room.size, level.start, 0.85))?.id
   if (!start) errors.push('Spielerstart liegt in einer Wand oder außerhalb eines Raums.')
   const enemyLocations = level.enemies.map((enemy) =>
-    position(enemy.at, ['forge', 'queen', 'core'].includes(enemy.kind) ? 2.5 : 1),
+    position(enemy.at, ['forge', 'queen', 'core', 'warden'].includes(enemy.kind) ? 2.5 : 1),
   )
   const itemLocations = level.items.map((item) => position(item.at, 0.6))
   enemyLocations.forEach((room, i) => {
@@ -219,18 +254,18 @@ function analyzeGraph(level: Level, errors: string[]): void {
   if (exits.length !== 1) errors.push('Genau ein Ausgang ist erforderlich.')
   if (!start) return
 
-  function reachable(keys: Set<string>, missionComplete: boolean, ignoreDoors = false): Set<string> {
+  function reachable(keys: Set<string>, done: (goal?: string) => boolean, ignoreDoors = false): Set<string> {
     const seen = new Set([start!])
     const queue = [start!]
     for (const room of queue) {
       for (const arc of arcs.get(room) ?? []) {
-        const { door } = arc
+        const { door, needs } = arc.link
         const passable =
           ignoreDoors ||
           !door ||
           door === 'auto' ||
           door === 'secret' ||
-          (door === 'mission' ? missionComplete : keys.has(door))
+          (door === 'mission' ? done(needs) : keys.has(door))
         if (passable && !seen.has(arc.room)) {
           seen.add(arc.room)
           queue.push(arc.room)
@@ -239,7 +274,7 @@ function analyzeGraph(level: Level, errors: string[]): void {
     }
     return seen
   }
-  const connected = reachable(new Set(), false, true)
+  const connected = reachable(new Set(), () => false, true)
   for (const room of level.rooms) {
     if (!connected.has(room.id)) errors.push(`Raum „${room.name}“: Verbindung zum Start fehlt.`)
   }
@@ -252,8 +287,20 @@ function analyzeGraph(level: Level, errors: string[]): void {
       enemy.objective ? [{ text: enemy.objective, room: enemyLocations[index] }] : [],
     ),
   ]
+  const goals = new Set(objectives.map(({ text }) => text))
+  const known = (goal: string | undefined, path: string) => {
+    if (goal !== undefined && !goals.has(goal)) errors.push(`${path}: Missionsziel „${goal}“ gibt es nicht.`)
+  }
+  level.links.forEach(({ a, b, needs }) => known(needs, `Verbindung ${a} ↔ ${b}`))
+  level.enemies.forEach(({ after }, i) => known(after, `Gegner ${i + 1}`))
+  level.radio?.forEach(({ on, at }, i) => {
+    if (on === 'goal') known(at, `Funkspruch ${i + 1}`)
+    if (on === 'log' && !level.items.some((item) => item.type === 'log' && item.who === at))
+      errors.push(`Funkspruch ${i + 1}: Logbuch von „${at}“ gibt es nicht.`)
+    if (on === 'room' && !rooms.has(at ?? '')) errors.push(`Funkspruch ${i + 1}: Raum „${at}“ gibt es nicht.`)
+  })
   const keys = new Set<string>()
-  let seen = reachable(keys, false)
+  let seen = reachable(keys, () => false)
   let previousCount: number
   do {
     previousCount = seen.size
@@ -261,9 +308,9 @@ function analyzeGraph(level: Level, errors: string[]): void {
       if ((item.type === 'red' || item.type === 'blue') && seen.has(itemLocations[index] ?? ''))
         keys.add(item.type)
     })
-    seen = reachable(
-      keys,
-      objectives.every((objective) => seen.has(objective.room ?? '')),
+    const before = seen
+    seen = reachable(keys, (goal) =>
+      objectives.every(({ text, room }) => (goal && text !== goal) || before.has(room ?? '')),
     )
   } while (seen.size > previousCount)
   for (const color of ['red', 'blue']) {
@@ -295,7 +342,7 @@ export function validateShape(data: unknown): string[] {
     errors.push('Level-ID fehlt oder ist ungültig (a–z, 0–9, Bindestrich, Unterstrich).')
   if (!label(data.name)) errors.push('Levelname fehlt.')
   if (!label(data.description)) errors.push('Levelbeschreibung fehlt.')
-  if (!integer(data.theme, 0, 5)) errors.push('Umgebungsthema muss 0–5 sein.')
+  if (!integer(data.theme, 0, 7)) errors.push('Umgebungsthema muss 0–7 sein.')
   if (!xyz(data.start)) errors.push('Spielerstart muss drei endliche Koordinaten haben.')
   if (data.next !== null && !id(data.next)) errors.push('Nächstes Level muss eine gültige ID oder null sein.')
   if (data.next === data.id && id(data.id))
@@ -311,6 +358,11 @@ export function validateShape(data: unknown): string[] {
   else errors.push('Objekte müssen eine Liste sein.')
   if (Array.isArray(data.enemies)) data.enemies.forEach((enemy, i) => validateEnemy(enemy, errors, i))
   else errors.push('Gegner müssen eine Liste sein.')
+  if (data.place !== undefined && !label(data.place)) errors.push('Ortsangabe darf nicht leer sein.')
+  if (Array.isArray(data.radio)) data.radio.forEach((entry, i) => validateRadio(entry, errors, i))
+  else if (data.radio !== undefined) errors.push('Funksprüche müssen eine Liste sein.')
+  if (data.briefing !== undefined) validateLines(data.briefing, errors, 'Lagebesprechung')
+  if (data.debriefing !== undefined) validateLines(data.debriefing, errors, 'Nachbesprechung')
   return errors
 }
 

@@ -1,4 +1,6 @@
 import { Vector3, Quaternion } from 'three'
+import { createState, objectives } from './game'
+import { waiting } from './radio'
 import { kinds, type Settings, type State, type Level } from './types'
 export const bindings: Record<string, [string, string]> = {
   forward: ['Vorwärts', 'KeyW'],
@@ -16,6 +18,7 @@ export const bindings: Record<string, [string, string]> = {
   alt: ['Sekundärfeuer', 'Mouse2'],
   cycle: ['Nächste Primärwaffe', 'KeyX'],
   missile: ['Sekundärwaffe wechseln', 'KeyR'],
+  comms: ['Funkzeile überspringen', 'KeyT'],
   pause: ['Pause', 'Escape'],
   p0: ['Puls-Laser', 'Digit1'],
   p1: ['Plasmawerfer', 'Digit2'],
@@ -87,6 +90,23 @@ export function settings(): Settings {
   out.accel = Math.max(10, out.accel)
   return out
 }
+// Zählt mit, wenn sich die Reihenfolge der Kampagne ändert.
+const order = 2
+/** Neuer Platz der sechs Missionen aus der ersten Fassung. */
+const moved = [1, 1, 2, 3, 4, 6, 8]
+export const relocate = (unlocked: number) => moved[Math.max(0, Math.min(6, unlocked))]
+/** Zahl der freigeschalteten Missionen, bei Bedarf aus der ersten Fassung übertragen. */
+export function reached(): number {
+  let unlocked = Math.max(1, Math.floor(Number(get('progress'))) || 1)
+  if (get('order') !== String(order)) {
+    if (get('progress')) {
+      unlocked = relocate(unlocked)
+      put('progress', String(unlocked))
+    }
+    put('order', String(order))
+  }
+  return unlocked
+}
 function checksum(str: string) {
   let hash = 0
   for (let i = 0; i < str.length; i++) hash = (Math.imul(31, hash) + str.charCodeAt(i)) | 0
@@ -94,7 +114,16 @@ function checksum(str: string) {
 }
 export function encode(s: State, unlocked: number) {
   const payload = JSON.stringify(
-    { ...s, level: s.level.id, events: [], god: undefined, free: undefined, unlocked, date: Date.now() },
+    {
+      ...s,
+      level: s.level.id,
+      events: [],
+      god: undefined,
+      free: undefined,
+      unlocked,
+      order,
+      date: Date.now(),
+    },
     (_, x) => (x?.isVector3 ? x.toArray() : x),
   )
   return JSON.stringify({ version: 1, checksum: checksum(payload), payload })
@@ -113,6 +142,7 @@ export function read(raw: string) {
     ![s.enemies, s.shots, s.doors, s.items, s.visited].every(Array.isArray)
   )
     throw Error('Spielstand unvollständig')
+  if (s.order === undefined) s.unlocked = relocate(s.unlocked)
   return s
 }
 export function restore(raw: string, level: Level): State {
@@ -122,8 +152,8 @@ export function restore(raw: string, level: Level): State {
   }
   check(
     s.level === level.id &&
-      s.items.length === level.items.length &&
-      s.doors.length === level.links.length &&
+      s.items.length <= level.items.length &&
+      s.doors.length <= level.links.length &&
       Number.isInteger(s.difficulty) &&
       s.difficulty >= 0 &&
       s.difficulty < 4,
@@ -176,7 +206,20 @@ export function restore(raw: string, level: Level): State {
   s.items.forEach((v: State['items'][number], i: number) => {
     check(v.type === level.items[i].type)
     v.p = vec(v.p as unknown as number[])
+    // Texte kommen immer aus der aktuellen Mission.
+    const { text, objective, who } = level.items[i]
+    Object.assign(v, { text, objective, who })
   })
   check(s.doors.every((d: State['doors'][number]) => Number.isFinite(d.open)))
-  return { ...s, level, events: [], god: false, free: false }
+  const state: State = { ...s, level, events: [], god: false, free: false }
+  // Neue Objekte und Durchgänge stehen in den Leveldaten immer am Ende.
+  const fresh = createState(level, s.difficulty)
+  state.items.push(...fresh.items.slice(state.items.length))
+  state.doors.push(...fresh.doors.slice(state.doors.length))
+  if (Array.isArray(s.heard)) state.heard = s.heard.filter(Number.isInteger)
+  else {
+    state.heard = []
+    state.heard = waiting(state, objectives(state))
+  }
+  return state
 }

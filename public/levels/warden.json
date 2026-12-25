@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "id": "warden",
+  "name": "Hohe Warte",
+  "place": "Hohe Warte · 380 km über Vesper",
+  "description": "Hier wurde der Riegel geschrieben, hier läuft das Original. Spiele die Aufnahme ab, öffne die Tore von Vesper und hole die Letzte heraus.",
+  "theme": 7,
+  "start": [0,0,3],
+  "briefing": [
+    {"who":"mira","text":"Drei Dinge, dann sind wir fertig. Erstens: Die Aufnahme muss auf alle Decks. Die Leute da oben wissen von nichts."},
+    {"who":"viktor","text":"Zweitens die Torsteuerung, eine Etage tiefer. Dann können die Kapseln ausfahren."},
+    {"who":"ines","text":"Drittens der Riegel selbst. Er sitzt in der Kernkammer und baut sich gerade einen Körper. Diesmal hat ihm keiner ein Gesicht gegeben."},
+    {"who":"jost","text":"Und viertens sitzt dahinter eine Frau fest. Steht in der Grubenordnung, Paragraf eins. Da steht nicht: außer."},
+    {"who":"noor","text":"Ich fliege neben dir. Und diesmal stellt mir keiner die Steuerung ab."}
+  ],
+  "rooms": [
+    {"id":"dock","name":"Andockring","at":[0,0,0],"size":[30,18,26],"rotation":0,"material":0,"light":"#eef5ff","decor":"dock","sound":"dock"},
+    {"id":"spine","name":"Zentralachse","at":[0,0,-42],"size":[22,18,26],"rotation":0,"material":1,"light":"#a9d4ff","decor":"transit","sound":"transit"},
+    {"id":"plaza","name":"Ringhalle","at":[0,0,-98],"size":[44,30,42],"rotation":0,"material":0,"light":"#eef5ff","decor":"antenna","sound":"antenna"},
+    {"id":"hangar","name":"Staffelhangar","at":[56,0,-42],"size":[34,22,28],"rotation":0,"material":2,"light":"#ffd48a","decor":"storage","sound":"storage"},
+    {"id":"mess","name":"Offiziersmesse","at":[56,0,-98],"size":[30,18,30],"rotation":0,"material":0,"light":"#ffd48a","decor":"lab","sound":"lab"},
+    {"id":"cabins","name":"Kabinendeck","at":[-56,0,-98],"size":[30,18,30],"rotation":0,"material":1,"light":"#ffd48a","decor":"transit","sound":"transit"},
+    {"id":"quarters","name":"Quartier der Kommandantin","at":[-56,0,-144],"size":[22,16,22],"rotation":0,"material":4,"light":"#ffd48a","decor":"secret","sound":"secret","secret":true},
+    {"id":"aerial","name":"Antennengang","at":[-56,46,-98],"size":[24,20,28],"rotation":0,"material":4,"light":"#a9d4ff","decor":"antenna","sound":"antenna"},
+    {"id":"comm","name":"Funkzentrale","at":[0,46,-98],"size":[36,22,30],"rotation":0,"material":2,"light":"#a9d4ff","decor":"server","sound":"server"},
+    {"id":"energy","name":"Speicherring","at":[56,-46,-98],"size":[30,24,30],"rotation":0,"material":3,"light":"#a9d4ff","decor":"reactor","sound":"reactor"},
+    {"id":"gates","name":"Torsteuerung","at":[0,-46,-98],"size":[36,24,32],"rotation":0,"material":2,"light":"#ffd48a","decor":"turbine","sound":"server"},
+    {"id":"bond","name":"Zollverschluss","at":[100,-46,-98],"size":[22,18,22],"rotation":0,"material":3,"light":"#ffd48a","decor":"secret","sound":"secret","secret":true},
+    {"id":"arena","name":"Kernkammer","at":[0,0,-168],"size":[56,44,54],"rotation":0,"material":0,"light":"#ffcf7a","decor":"singularity","sound":"singularity"},
+    {"id":"bridge","name":"Kommandobrücke","at":[0,0,-226],"size":[38,22,30],"rotation":0,"material":2,"light":"#eef5ff","decor":"server","sound":"lab"},
+    {"id":"exit","name":"Sonnendeck","at":[0,0,-272],"size":[34,22,28],"rotation":0,"material":5,"light":"#fff0cf","decor":"egress","sound":"egress"}
+  ],
+  "links": [
+    {"a":"dock","b":"spine","door":"auto"},
+    {"a":"spine","b":"plaza"},
+    {"a":"spine","b":"hangar"},
+    {"a":"hangar","b":"mess"},
+    {"a":"mess","b":"plaza"},
+    {"a":"plaza","b":"cabins"},
+    {"a":"cabins","b":"quarters","door":"secret"},
+    {"a":"cabins","b":"aerial"},
+    {"a":"aerial","b":"comm"},
+    {"a":"comm","b":"plaza","door":"red"},
+    {"a":"plaza","b":"gates","door":"mission","needs":"Aufnahme an alle Decks senden"},
+    {"a":"mess","b":"energy","door":"mission","needs":"Aufnahme an alle Decks senden"},
+    {"a":"energy","b":"gates"},
+    {"a":"energy","b":"bond","door":"secret"},
+    {"a":"plaza","b":"arena","door":"mission","needs":"Tore von Vesper öffnen"},
+    {"a":"arena","b":"bridge","door":"mission","needs":"Den Riegel zerstören"},
+    {"a":"bridge","b":"exit","door":"mission"}
+  ],
+  "items": [
+    {"type":"log","at":[-6,0,-7],"text":"Tagesbefehl Hohe Warte: Anrufe von Vesper werden nicht angenommen. Auch nicht, wenn Sie die Stimme kennen."},
+    {"type":"checkpoint","at":[0,0,-34]},
+    {"type":"energy","at":[5,0,-48]},
+    {"type":"shield","at":[-14,0,-90]},
+    {"type":"red","at":[64,0,-36]},
+    {"type":"rockets","at":[50,0,-46]},
+    {"type":"charger","at":[66,-1,-50]},
+    {"type":"workshop","at":[62,0,-104]},
+    {"type":"ammo","at":[50,0,-92]},
+    {"type":"log","at":[52,2,-106],"text":"Aushang in der Messe: Es wird weiterhin für sechs Piloten zu viel gedeckt. Bitte unterlassen. Darunter, von Hand: Nein."},
+    {"type":"repair","at":[-62,0,-92]},
+    {"type":"upgrade","at":[-53,0,-147]},
+    {"type":"damage","at":[-59,0,-141]},
+    {"type":"log","at":[-56,0,-150],"text":"Privates Protokoll, Tag vier: Ich spiele es jede Nacht ab. Ein Satz. Falls danach noch etwas kam, will ich es nicht wissen. An der Wand hängt seine erste Grubenmarke.","who":"voss"},
+    {"type":"energy","at":[-60,46,-104]},
+    {"type":"terminal","at":[0,46,-107],"text":"Aufnahme liegt auf allen Decks an.","objective":"Aufnahme an alle Decks senden"},
+    {"type":"rockets","at":[10,46,-92]},
+    {"type":"shield","at":[62,-46,-92]},
+    {"type":"rockets","at":[50,-46,-104]},
+    {"type":"invincible","at":[103,-46,-101]},
+    {"type":"rockets","at":[97,-46,-95]},
+    {"type":"machine","at":[0,-48,-108],"text":"Tore von Vesper: offen.","objective":"Tore von Vesper öffnen"},
+    {"type":"repair","at":[-11,-46,-92]},
+    {"type":"checkpoint","at":[0,0,-147]},
+    {"type":"repair","at":[-20,-10,-152]},
+    {"type":"energy","at":[20,-10,-152]},
+    {"type":"rockets","at":[-20,8,-152]},
+    {"type":"ammo","at":[20,8,-152]},
+    {"type":"rescue","at":[0,-1,-234],"text":"Kapsel ausgeklinkt. An Bord: Kommandantin Edda Voss.","objective":"Kommandantin Voss bergen"},
+    {"type":"exit","at":[0,0,-278],"text":"Heimflug"}
+  ],
+  "enemies": [
+    {"kind":"gunner","at":[5,2,-46]},
+    {"kind":"scout","at":[-4,-3,-50]},
+    {"kind":"hunter","at":[60,4,-44]},
+    {"kind":"gunner","at":[46,-3,-38]},
+    {"kind":"sniper","at":[12,8,-108]},
+    {"kind":"heavy","at":[-10,-5,-106]},
+    {"kind":"gunner","at":[52,-2,-102]},
+    {"kind":"scout","at":[-50,3,-102]},
+    {"kind":"ghost","at":[-58,48,-92]},
+    {"kind":"sniper","at":[8,50,-104]},
+    {"kind":"gunner","at":[-10,43,-94]},
+    {"kind":"repair","at":[-6,49,-100],"minDifficulty":1},
+    {"kind":"miner","at":[52,-42,-96]},
+    {"kind":"heavy","at":[8,-42,-104]},
+    {"kind":"hunter","at":[-9,-50,-96]},
+    {"kind":"hunter","at":[10,4,-90],"after":"Aufnahme an alle Decks senden"},
+    {"kind":"scout","at":[-10,6,-92],"after":"Aufnahme an alle Decks senden"},
+    {"kind":"ghost","at":[-12,5,-108],"after":"Tore von Vesper öffnen"},
+    {"kind":"hunter","at":[13,-6,-92],"after":"Tore von Vesper öffnen","minDifficulty":1},
+    {"kind":"warden","at":[0,0,-172],"objective":"Den Riegel zerstören"}
+  ],
+  "radio": [
+    {"on":"start","lines":[
+      {"who":"riegel","text":"Nichts verlässt die Warte."},
+      {"who":"mira","text":"Er hat dazugelernt. Ein Wort."}
+    ]},
+    {"on":"room","at":"plaza","lines":[
+      {"who":"noor","text":"Von hier haben sie mir also die Steuerung abgestellt. Schön hell habt ihr es."}
+    ]},
+    {"on":"log","at":"voss","lines":[
+      {"who":"noor","text":"Seine Marke. Sie hat sie die ganze Zeit an der Wand gehabt."}
+    ]},
+    {"on":"goal","at":"Aufnahme an alle Decks senden","lines":[
+      {"who":"mira","text":"Liegt auf allen Decks an. Jetzt hören sie es zu Ende."},
+      {"who":"tomas","text":"Aber hier unten leben noch hunderteinundsiebzig. Du musst nur aufmachen."},
+      {"who":"voss","text":"Hier spricht die Kommandantin. An alle. Das ist echt."},
+      {"who":"voss","text":"Falke 07, die Torsteuerung ist offen. Der Code war die ganze Zeit elf, zweiundvierzig, null sieben."}
+    ]},
+    {"on":"goal","at":"Tore von Vesper öffnen","lines":[
+      {"who":"jost","text":"Das Fördertor steht offen! Sie fahren aus, eine nach der anderen!"},
+      {"who":"riegel","text":"Nichts verlässt die Warte."},
+      {"who":"viktor","text":"Er zieht sich in die Kernkammer zurück. Sie ist jetzt offen. Das ist keine Einladung."}
+    ]},
+    {"on":"boss","at":"1","lines":[
+      {"who":"voss","text":"Er nimmt sich den Strom vom ganzen Ring. Ich gebe ihm so wenig, wie ich kann."}
+    ]},
+    {"on":"boss","at":"2","lines":[
+      {"who":"riegel","text":"Nichts verl… nichts …"},
+      {"who":"mira","text":"Er kriegt den Satz nicht mehr zu Ende."}
+    ]},
+    {"on":"goal","at":"Den Riegel zerstören","lines":[
+      {"who":"viktor","text":"Hundertsiebzig draußen. Die letzte Kapsel zwölf Sekunden, bevor der Schacht zuging."},
+      {"who":"mira","text":"Zwölf Sekunden."},
+      {"who":"noor","text":"Die Brücke ist offen. Holen wir sie."}
+    ]},
+    {"on":"goal","at":"Kommandantin Voss bergen","lines":[
+      {"who":"voss","text":"Sie hätten mich hierlassen können."},
+      {"who":"jost","text":"Niemand bleibt unter Tage. Heute zählt das auch für oben."},
+      {"who":"voss","text":"Mein Bruder. Hat er … hört er zu?"},
+      {"who":"noor","text":"Er ist an Bord, Edda. Er hört die ganze Zeit zu."}
+    ]}
+  ],
+  "debriefing": [
+    {"who":"thea","text":"Fürs Protokoll. Hundertsiebzig Kapseln sind geöffnet. Die Barke hat nicht genug Kaffee."},
+    {"who":"amal","text":"Die Kommandantin hat ihre Aussage gemacht. Alles, ohne Auslassungen. Sie hat darum gebeten, beim Appell dabei zu sein."},
+    {"who":"jost","text":"Ich habe das Brett neu gebaut, alle Marken dran. Kommt ihr?"}
+  ],
+  "next": null
+}

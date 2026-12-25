@@ -286,13 +286,13 @@ it('begrenzt die Zielgröße im Tunnel und nah am Cockpit', () => {
   expect(targetRadius(s, drone)).toBe(drone.radius * 0.5)
 })
 
-it('lässt alle elf Gegnermodelle samt Flugradius durch einen 8-m-Schacht', () => {
+it('lässt alle zwölf Gegnermodelle samt Flugradius durch einen 8-m-Schacht', () => {
   const { s, world } = arena({
     rooms: [room('A'), { ...room('B'), at: [0, 60, 0] }],
     links: [{ a: 'A', b: 'B' }],
   })
   const models = enemyPrototypes()
-  expect(models.size).toBe(11)
+  expect(models.size).toBe(12)
   for (const [kind, model] of models) {
     const enemy = spawn(kind, new Vector3(0, 30, 0), 0)
     const scale = targetRadius(s, enemy) / enemy.radius

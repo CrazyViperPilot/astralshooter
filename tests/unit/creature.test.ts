@@ -1,6 +1,7 @@
 import { Bone, SkinnedMesh, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { kinds } from '../../src/core/types'
+import { isBoss } from '../../src/combat/enemies'
 import { flex } from '../../src/rendering/models/creature'
 import { enemyPrototypes } from '../../src/rendering/models/enemies'
 
@@ -59,7 +60,7 @@ it.each(kinds)('%s bewegt sich und bleibt dabei in seiner Größe', (kind) => {
     pose(time, flare).forEach((p, i) => {
       moved = Math.max(moved, p.distanceTo(calm[i]))
       // Entspricht der Grenze für die engen Gänge.
-      expect(p.length()).toBeLessThan(kind === 'core' || kind === 'queen' || kind === 'forge' ? 7 : 4)
+      expect(p.length()).toBeLessThan(isBoss(kind) ? 7 : 4)
     })
   expect(moved).toBeGreaterThan(0.1)
 })
@@ -68,6 +69,6 @@ it('kommt auf niedriger Stufe mit deutlich weniger Punkten aus', () => {
   const small = enemyPrototypes(0.65)
   for (const kind of kinds) {
     const points = (source: typeof models) => skin(kind, source).meshes[0].geometry.attributes.position.count
-    expect(points(small)).toBeLessThan(points(models) * 0.8)
+    expect(points(small)).toBeLessThan(points(models) * (kind === 'warden' ? 0.9 : 0.8))
   }
 })

@@ -102,7 +102,7 @@ describe.each(campaign)('Gelände · $name', (level) => {
 
 describe('Gelände im Editor', () => {
   it('formt gewölbte Räume statt Ecken', () => {
-    for (let theme = 1; theme < 6; theme++) {
+    for (let theme = 1; theme < 7; theme++) {
       const terrain = new Terrain(custom(theme, {}))
       expect(terrain.at(new Vector3(0, 0, 0))).toBeGreaterThan(5)
       expect(terrain.at(new Vector3(11, 9, 11))).toBeLessThan(0)
@@ -124,7 +124,7 @@ describe('Gelände im Editor', () => {
   })
 
   it('erreicht Objekte in Raumecken', () => {
-    for (let theme = 0; theme < 6; theme++) {
+    for (let theme = 0; theme < 8; theme++) {
       const at: XYZ = [11.3, 9.3, -11.3]
       const world = new World(custom(theme, { items: [{ type: 'energy', at }] }))
       const p = new Vector3()

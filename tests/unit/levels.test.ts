@@ -11,7 +11,7 @@ const first = () => read('outpost') as Level
 describe('Leveldaten', () => {
   it('prüft alle registrierten Level und ihre Kampagnenübergänge', () => {
     expect(validateRegistry(campaign)).toBe(true)
-    expect(campaign).toHaveLength(6)
+    expect(campaign).toHaveLength(9)
     campaign.forEach((id, index) => {
       const level = read(id) as Level
       expect(validate(level), id).toEqual([])

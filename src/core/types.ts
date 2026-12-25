@@ -12,6 +12,7 @@ export type Kind =
   | 'forge'
   | 'queen'
   | 'core'
+  | 'warden'
 export const kinds: Kind[] = [
   'scout',
   'gunner',
@@ -24,6 +25,7 @@ export const kinds: Kind[] = [
   'forge',
   'queen',
   'core',
+  'warden',
 ]
 export type ItemType =
   | 'shield'
@@ -88,18 +90,37 @@ export interface Link {
   a: string
   b: string
   door?: 'auto' | 'red' | 'blue' | 'secret' | 'mission'
+  /** Missionsschott, das schon nach diesem Ziel öffnet statt erst nach allen. */
+  needs?: string
 }
 export interface Item {
   type: ItemType
   at: XYZ
   text?: string
   objective?: string
+  /** Sprecher des Textes, siehe src/story/cast.ts. */
+  who?: string
 }
 export interface Spawn {
   kind: Kind
   at: XYZ
   objective?: string
   minDifficulty?: number
+  /** Erscheint erst, wenn dieses Missionsziel erledigt ist. */
+  after?: string
+}
+export interface Line {
+  who: string
+  text: string
+}
+export const cues = ['start', 'room', 'goal', 'log', 'complete', 'boss'] as const
+export interface Radio {
+  on: (typeof cues)[number]
+  /** Raum-ID, Missionsziel, Sprecher des Logbuchs oder Bossphase (1 oder 2). */
+  at?: string
+  lines: Line[]
+  /** So viele Sekunden halten alle Maschinen inne. */
+  calm?: number
 }
 export interface Level {
   version: 1
@@ -114,8 +135,13 @@ export interface Level {
   enemies: Spawn[]
   next: string | null
   escape?: number
+  /** Ortsangabe über der Lagebesprechung. */
+  place?: string
+  briefing?: Line[]
+  radio?: Radio[]
+  debriefing?: Line[]
 }
-// World XYZ, identity looks -Z. Room at=center, size=FULL world dimensions (rotation 0..3 visual quarter turns, editor swaps XZ). Axis-aligned links join centers, cross-section 8x8, door plane at gap midpoint. Themes 0..5. Material 0..19. Secret door F. Mission door opens after all objectives.
+// World XYZ, identity looks -Z. Room at=center, size=FULL world dimensions (rotation 0..3 visual quarter turns, editor swaps XZ). Axis-aligned links join centers, cross-section 8x8, door plane at gap midpoint. Themes 0..7. Material 0..19. Secret door F. Mission door opens after all objectives or the one in needs.
 export interface Pilot {
   p: V
   v: V
@@ -185,6 +211,8 @@ export interface State {
   items: Prop[]
   doors: Door[]
   visited: string[]
+  /** Bereits gesendete Einträge aus level.radio. */
+  heard: number[]
   time: number
   score: number
   kills: number
@@ -201,6 +229,7 @@ export interface FX {
   p?: V
   id?: number
   text?: string
+  who?: string
   end?: V
 }
 export interface Input {

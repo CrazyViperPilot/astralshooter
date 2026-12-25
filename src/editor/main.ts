@@ -4,11 +4,21 @@ import '@fontsource/ibm-plex-mono/400.css'
 import './style.css'
 import { itemTypes, kinds } from '../core/types'
 import type { Item, Level, Link, Room, Spawn, XYZ } from '../core/types'
+import { readLines, readRadio, writeLines, writeRadio } from './script'
 import { doors, linkAxis, loadLevel, registry, roomAssets, validate, validateShape } from '../levels'
 import { Preview } from './preview'
 import type { Selection } from './preview'
 
-const themes = ['Außenposten', 'Förderanlage', 'Schmelzkern', 'Kryostation', 'Drohnennest', 'Singularität']
+const themes = [
+  'Außenposten',
+  'Förderanlage',
+  'Schmelzkern',
+  'Kryostation',
+  'Drohnennest',
+  'Singularität',
+  'Salzstock',
+  'Hohe Warte',
+]
 const collections = { room: 'rooms', link: 'links', item: 'items', enemy: 'enemies' } as const
 const detailNames = {
   room: 'Raum',
@@ -61,6 +71,7 @@ const enemyLabels: Record<Spawn['kind'], string> = {
   forge: 'Hüter der Schmelze',
   queen: 'Drohnenkönigin',
   core: 'Singularitätskern',
+  warden: 'Der Riegel',
 }
 const assetLabels: Record<(typeof roomAssets)[number], string> = {
   dock: 'Andockstation',
@@ -86,6 +97,9 @@ const assetLabels: Record<(typeof roomAssets)[number], string> = {
   egress: 'Ausgang',
   seal: 'Schleuse',
   secret: 'Geheimraum',
+  capsules: 'Schlafkapseln',
+  tags: 'Markentafel',
+  wreck: 'Schiffswrack',
 }
 const root = document.querySelector<HTMLElement>('#editor')!
 root.innerHTML = `
@@ -381,6 +395,24 @@ const vectorInputs = (name: string, title: string, values: XYZ, minimum = '') =>
 const roomOption = (selected: string) =>
   level.rooms.map((room) => option(room.id, room.name, selected)).join('')
 
+const area = (name: string, title: string, value: string, rows: number, hint = '') =>
+  `<label>${title}<textarea name="${name}" rows="${rows}" placeholder="${escapeHtml(hint)}">${escapeHtml(value)}</textarea></label>`
+/** Auswahl eines vorhandenen Missionsziels. */
+const goalPicker = (name: string, title: string, none: string, current = '') =>
+  picker(
+    name,
+    title,
+    [
+      ...new Set([
+        ...level.items.flatMap(({ objective }) => objective ?? []),
+        ...level.enemies.flatMap(({ objective }) => objective ?? []),
+        ...(current ? [current] : []),
+      ]),
+    ]
+      .map((goal) => option(goal, goal, current))
+      .reduce((all, entry) => all + entry, option('', none, current)),
+  )
+
 function metadataInputs(): string {
   return (
     textInput('id', 'Level-ID', level.id, true) +
@@ -388,7 +420,18 @@ function metadataInputs(): string {
     `<label>Beschreibung<textarea name="description" rows="3" required>${escapeHtml(level.description)}</textarea></label>` +
     picker('theme', 'Umgebung', themes.map((theme, index) => option(index, theme, level.theme)).join('')) +
     textInput('next', 'Nächstes Level', level.next ?? '') +
-    numeric('escape', 'Fluchtzeit in Sekunden', level.escape ?? '', 'min=".01"')
+    numeric('escape', 'Fluchtzeit in Sekunden', level.escape ?? '', 'min=".01"') +
+    textInput('place', 'Ortsangabe', level.place ?? '') +
+    area('briefing', 'Lagebesprechung', writeLines(level.briefing), 5, 'mira: Text der Zeile') +
+    area(
+      'radio',
+      'Funk im Flug',
+      writeRadio(level.radio),
+      14,
+      '[Raum dock | Stille 10]\nlot: Text der Zeile',
+    ) +
+    `<p class="empty">Anlässe: [Start], [Raum id], [Ziel Name], [Logbuch Sprecher], [Fertig], [Boss 1]. Mit „| Stille 10“ halten alle Maschinen zehn Sekunden inne.</p>` +
+    area('debriefing', 'Nachbesprechung', writeLines(level.debriefing), 5)
   )
 }
 
@@ -407,10 +450,7 @@ function details(): string {
       picker(
         'rotation',
         'Drehung',
-        themes
-          .slice(0, 4)
-          .map((_, i) => option(i, `${i * 90}°`, room.rotation))
-          .join(''),
+        [0, 1, 2, 3].map((i) => option(i, `${i * 90}°`, room.rotation)).join(''),
       ) +
       picker(
         'material',
@@ -444,7 +484,8 @@ function details(): string {
         'Tür',
         option('', 'Offen', link.door ?? '') +
           doors.map((door) => option(door, doorLabels[door], link.door ?? '')).join(''),
-      )
+      ) +
+      goalPicker('needs', 'Missionsschott öffnet nach', 'Allen Zielen', link.needs)
     )
   }
   if (type === 'item') {
@@ -454,6 +495,7 @@ function details(): string {
       picker('type', 'Typ', itemTypes.map((kind) => option(kind, itemLabels[kind], item.type)).join('')) +
       vectorInputs('at', 'Position', item.at) +
       textInput('text', 'Anzeige / Logbuchtext', item.text ?? '') +
+      textInput('who', 'Sprecher', item.who ?? '') +
       textInput('objective', 'Missionsziel', item.objective ?? '')
     )
   }
@@ -469,6 +511,7 @@ function details(): string {
         option(i, ['Alle', 'Normal', 'Schwer', 'Extrem'][i], enemy.minDifficulty ?? 0),
       ).join(''),
     ) +
+    goalPicker('after', 'Erscheint', 'Von Anfang an', enemy.after) +
     textInput('objective', 'Missionsziel', enemy.objective ?? '')
   )
 }
@@ -490,6 +533,15 @@ function updateDetails(data: FormData): void {
       const escape = Number(get('escape'))
       if (escape) draft.escape = escape
       else delete draft.escape
+      const story = {
+        place: get('place'),
+        briefing: readLines(get('briefing')),
+        radio: readRadio(get('radio')),
+        debriefing: readLines(get('debriefing')),
+      }
+      for (const key of ['place', 'briefing', 'radio', 'debriefing'] as const)
+        if (story[key].length) Object.assign(draft, { [key]: story[key] })
+        else delete draft[key]
       return
     }
     if (selection.type === 'start') {
@@ -519,25 +571,33 @@ function updateDetails(data: FormData): void {
         if (link.a === previous.id) link.a = room.id
         if (link.b === previous.id) link.b = room.id
       })
+      draft.radio?.forEach((entry) => {
+        if (entry.on === 'room' && entry.at === previous.id) entry.at = room.id
+      })
     } else if (type === 'link') {
       const door = get('door') as Link['door']
-      draft.links[index] = { a: get('a'), b: get('b'), ...(door && { door }) }
+      const needs = door === 'mission' && get('needs')
+      draft.links[index] = { a: get('a'), b: get('b'), ...(door && { door }), ...(needs && { needs }) }
     } else if (type === 'item') {
       const text = get('text'),
+        who = get('who'),
         objective = get('objective')
       draft.items[index] = {
         type: get('type') as Item['type'],
         at: coord('at', draft.items[index].at),
         ...(text && { text }),
+        ...(who && { who }),
         ...(objective && { objective }),
       }
     } else {
       const objective = get('objective'),
+        after = get('after'),
         minDifficulty = Number(get('minDifficulty'))
       draft.enemies[index] = {
         kind: get('kind') as Spawn['kind'],
         at: coord('at', draft.enemies[index].at),
         ...(objective && { objective }),
+        ...(after && { after }),
         ...(minDifficulty && { minDifficulty }),
       }
     }

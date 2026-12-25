@@ -268,6 +268,38 @@ export class Sculpt {
     return this
   }
 
+  /** Kantiger Quader mit halben Maßen, um die Z-Achse gedreht. Für alles, was gebaut statt gewachsen ist. */
+  block(at: Point, half: Point, color: number, glow = 0, turn = 0): this {
+    const tone = new Color(color)
+    const shade = new Color()
+    const spin = (v: Vector3) => {
+      const { x, y } = v
+      return v.set(x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn), v.z)
+    }
+    const p = new Vector3()
+    const n = new Vector3()
+    const u = new Vector3()
+    const v = new Vector3()
+    for (let axis = 0; axis < 3; axis++)
+      for (const sign of [-1, 1]) {
+        n.set(0, 0, 0).setComponent(axis, sign)
+        u.set(0, 0, 0).setComponent((axis + 1) % 3, 1)
+        v.crossVectors(n, u)
+        const start = this.size
+        for (let i = 0; i < 4; i++) {
+          p.copy(n)
+            .addScaledVector(u, i % 2 ? 1 : -1)
+            .addScaledVector(v, i > 1 ? 1 : -1)
+          p.set(p.x * half[0], p.y * half[1], p.z * half[2])
+          spin(p).add(new Vector3(...at))
+          shade.copy(tone).multiplyScalar(glow ? 1 : 0.82 + 0.18 * (i > 1 ? 1 : 0))
+          this.push(p, spin(n.clone()), shade, glow)
+        }
+        this.mold.index.push(start, start + 1, start + 2, start + 2, start + 1, start + 3)
+      }
+    return this
+  }
+
   /** Auge aus dunkler Fassung, leuchtender Iris und hellem Kern. Blickt nach -Z. */
   eye(at: Point, size: number, color: number, power = 1.5): this {
     const [x, y, z] = at

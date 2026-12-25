@@ -388,7 +388,7 @@ export function makeRoom(
   const room = level.rooms[index]
   const group = new Group()
   const b = new Builder(primitives)
-  if (terrain.theme === 0) clad(b, m, terrain, level, index, links, quality)
+  if (terrain.flat) clad(b, m, terrain, level, index, links, quality)
   else {
     for (const tunnel of terrain.tunnels) {
       const link = level.links[tunnel.link]
@@ -402,7 +402,7 @@ export function makeRoom(
   return { group, builder: b }
 }
 
-/** Außenposten: ebene Verkleidung, durch die stellenweise Fels bricht. */
+/** Außenposten und Hohe Warte: ebene Verkleidung, durch die stellenweise Fels bricht. */
 function clad(
   b: Builder,
   m: Materials,

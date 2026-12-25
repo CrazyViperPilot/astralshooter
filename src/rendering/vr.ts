@@ -16,6 +16,9 @@ import { target, objectives } from '../core/game'
 import { weapons } from '../combat/weapons'
 import type { State } from '../core/types'
 import type { World } from '../core/world'
+import { speaker } from '../story/cast'
+import type { Page } from '../story/campaign'
+import type { Comms } from '../ui/comms'
 
 // The ship is the parent of the seat, instruments and gun sight. Only the eyes track the head.
 export class FlightDeck {
@@ -88,6 +91,8 @@ export class FlightDeck {
     comfort: boolean,
     now: number,
     monitor: boolean,
+    comms: Comms,
+    page?: Page,
   ) {
     if (!this.start) this.start = now
     this.frames++
@@ -97,7 +102,7 @@ export class FlightDeck {
       this.frames = 0
     }
     const p = s.player
-    const message = s.events.find((e) => e.type === 'message' && e.text)
+    const message = s.events.find((e) => e.type === 'message' && e.text && !e.who)
     if (message) {
       this.notice = message.text!
       this.expiry = now + 4000
@@ -127,7 +132,34 @@ export class FlightDeck {
       c.shadowBlur = 5
       c.fillText(text, 512, y, 984)
     }
-    if (menu && this.map && connected && s.status === 'playing') {
+    /** Bricht einen Text in Zeilen um, die auf die Tafel passen. */
+    const wrap = (text: string, size: number, width = 936) => {
+      c.font = 'bold ' + size + 'px sans-serif'
+      const rows: string[] = []
+      for (const word of text.split(' ')) {
+        const last = rows.at(-1)
+        if (last !== undefined && c.measureText(last + ' ' + word).width <= width)
+          rows[rows.length - 1] = last + ' ' + word
+        else rows.push(word)
+      }
+      return rows
+    }
+    if (page && menu && connected && s.status !== 'dead') {
+      line(page.tag, 36, '#ff9944', 23)
+      line(page.title, 82, '#ffffff', 38)
+      let y = 128
+      for (const { who, text } of page.lines) {
+        const { name, color } = speaker(who)
+        if (who) line(name, y, color, 23)
+        if (who) y += 30
+        for (const row of wrap(text, 27)) {
+          line(row, y, who ? '#e7fbff' : '#b9cbdb', 27)
+          y += 32
+        }
+        y += 8
+      }
+      line('A   ' + page.next + '      /      B   VR verlassen', 480, '#ffad65', 30)
+    } else if (menu && this.map && connected && s.status === 'playing') {
       line('KARTE   /   ' + (world.room(p.p)?.name ?? 'Tunnel'), 48, '#ff9944')
       const rooms = s.level.rooms.filter((r) => s.visited.includes(r.id))
       const scale = 155 / Math.max(24, ...rooms.map((r) => new Vector3(...r.at).distanceTo(p.p)))
@@ -189,7 +221,7 @@ export class FlightDeck {
         line('Trigger feuern   ·   A bedienen   ·   B Raketenwahl', 264)
         line('Rechter Stickdruck   ·   Jetzt Karte, im Flug Waffenwahl', 310)
         line('X zentrieren   ·   Y Komfort ' + (comfort ? 'AN' : 'AUS'), 372, '#76edff')
-      } else line(victory && !s.level.next ? 'Falke 07 kehrt zur Flotte zurück.' : s.level.description, 222)
+      } else wrap(s.level.description, 31).forEach((row, i) => line(row, 200 + i * 40))
       const action =
         paused && s.status === 'playing'
           ? 'Weiter'
@@ -239,6 +271,17 @@ export class FlightDeck {
       c.stroke()
       c.restore()
 
+      if (comms.current) {
+        const { name, color } = speaker(comms.current.who)
+        const rows = wrap(comms.current.text, 25)
+        const top = 378 - rows.length * 29
+        c.fillStyle = 'rgba(3,14,24,.78)'
+        c.fillRect(20, top - 50, 984, rows.length * 29 + 52)
+        c.fillStyle = color
+        c.fillRect(20, top - 50, 6, rows.length * 29 + 52)
+        line(name, top - 22, color, 22)
+        rows.forEach((row, i) => line(row, top + 7 + i * 29, '#fff', 25))
+      }
       line(s.hint.replace('[F]', '[A]') || (now < this.expiry ? this.notice : ''), 395, '#fff', 27)
       line(
         'Schild ' +

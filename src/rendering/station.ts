@@ -51,11 +51,13 @@ const blooms: [string, string, number][] = [
   ['#a9dcf5', '#3fa9ff', 0.1],
   ['#7d8c2e', '#9fe83c', 0.32],
   ['#8a5bd8', '#d043ff', 0.16],
+  ['#ffe9d2', '#ff9d4a', 0.16],
+  ['#dfe6ea', '#ffc65c', 0.3],
 ]
 
-const fogColors = [0x142126, 0x211c1c, 0x2b1615, 0x131e35, 0x1d2315, 0x211630]
-const skyColors = [0xb2d9ec, 0xb3c6d9, 0xffccb5, 0x9ecbff, 0xd3e5b7, 0xb0a9ef]
-const groundColors = [0x7f8690, 0x968077, 0xa76b53, 0x7487ab, 0x818170, 0x786999]
+const fogColors = [0x142126, 0x211c1c, 0x2b1615, 0x131e35, 0x1d2315, 0x211630, 0x3b2a20, 0x141920]
+const skyColors = [0xb2d9ec, 0xb3c6d9, 0xffccb5, 0x9ecbff, 0xd3e5b7, 0xb0a9ef, 0xffe6cc, 0xe4eeff]
+const groundColors = [0x7f8690, 0x968077, 0xa76b53, 0x7487ab, 0x818170, 0x786999, 0xb58c70, 0x8f8a80]
 
 function roomLights(room: Room, theme: number, accent: string, terrain: Terrain) {
   const center = new Vector3(...room.at)
@@ -191,7 +193,7 @@ export class Station {
       new HemisphereLight(
         skyColors[theme] ?? skyColors[0],
         groundColors[theme] ?? groundColors[0],
-        theme === 0 ? 2.2 : 1.8,
+        terrain.flat ? 2.2 : 1.8,
       ),
     )
     this.lighting = Array.from(

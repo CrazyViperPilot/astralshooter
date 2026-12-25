@@ -112,6 +112,34 @@ const looks: Look[] = [
     scale: 15,
     bump: 1.9,
   },
+  // Salzstock: helle Würfelkristalle mit rosigen Bändern
+  {
+    low: '#a4846f',
+    high: '#fff4e6',
+    stain: '#e6a886',
+    glow: '#ffa23c',
+    power: 0.7,
+    pulse: 0.12,
+    rough: 0.42,
+    metal: 0.01,
+    rim: 0.4,
+    scale: 13,
+    bump: 1.7,
+  },
+  // Hohe Warte: heller Verbundwerkstoff
+  {
+    low: '#59606a',
+    high: '#e3e6e6',
+    stain: '#a9b2b8',
+    glow: '#ffc65c',
+    power: 0.5,
+    pulse: 0.2,
+    rough: 0.6,
+    metal: 0.2,
+    rim: 0.12,
+    scale: 11,
+    bump: 1.2,
+  },
 ]
 
 const wrap = (value: number, period: number) => ((value % period) + period) % period
@@ -249,6 +277,24 @@ function relief(theme: number, u: number, v: number, out: Float32Array, cell: nu
       out[0] = fibre * 0.42 + swirl * 0.4 + knot * 0.35 + fine * 0.1
       out[1] = fibre * 0.38 + swirl * 0.4 + fine * 0.2
       out[2] = Math.max(thread, knot * 0.35 * fibre)
+      break
+    }
+    case 6: {
+      // Würfelflächen in drei Größen, dazwischen klare Spaltflächen
+      const p = u + bends * 0.012
+      const q = v - bends * 0.012
+      const step = (n: number, salt: number) =>
+        hash01(wrap(Math.floor(p * n), n), wrap(Math.floor(q * n), n), salt, 21)
+      const edge = (n: number) => {
+        const a = Math.abs(p * n - Math.floor(p * n) - 0.5)
+        const b = Math.abs(q * n - Math.floor(q * n) - 0.5)
+        return smoothstep(0.42, 0.5, Math.max(a, b))
+      }
+      const band = Math.sin((v * 3 + bends * 1.6) * Math.PI * 2) * 0.5 + 0.5
+      out[0] = step(5, 1) * 0.5 + step(11, 2) * 0.28 + step(23, 3) * 0.14 + fine * 0.08
+      out[1] =
+        0.46 + step(11, 2) * 0.22 + step(5, 1) * 0.16 + band * 0.18 - edge(5) * 0.16 + (fine - 0.5) * 0.2
+      out[2] = band * band * step(23, 3) * smoothstep(0.55, 0.8, fractal(u, v, 5, 33, 3))
       break
     }
     default: {

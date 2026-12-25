@@ -54,7 +54,7 @@ const noise = (
   attack = 0.008,
 ): Layer => ({ pitch, end, seconds, peak, delay, attack })
 const floor = 0.0002
-const bossKinds = new Set(['forge', 'queen', 'core'])
+const bossKinds = new Set(['forge', 'queen', 'core', 'warden'])
 const passiveModes = new Set(['patrol', 'investigate', 'search', 'stunned'])
 const personal = new Set([
   'fire',
@@ -331,6 +331,38 @@ export class Sound {
   menu(): void {
     this.start()
     this.play(chime([67, 74], 0.075, 0.045))
+  }
+
+  /** Funkknacken und ein Murmeln in der Tonlage des Sprechers. Ohne Tonhöhe nur ein kurzer Ton. */
+  radio(pitch: number, seconds: number): void {
+    if (!this.kit || this.kit.context.state !== 'running') return
+    if (!pitch) {
+      this.play(chime([72, 79], 0.05, 0.05))
+      return
+    }
+    this.play([noise(2600, 1500, 0.07, 0.05), noise(3400, 900, 0.045, 0.035, 0.05)])
+    const { context, sfx } = this.kit
+    // Eine einzige Stimme mit Hüllkurve, damit der Funk dem Gefecht keine Klänge wegnimmt.
+    const voice = context.createOscillator()
+    const mouth = context.createGain()
+    const low = pitch < 80
+    voice.type = low ? 'sawtooth' : 'triangle'
+    mouth.gain.value = 0
+    let at = context.currentTime + 0.12
+    const end = at + Math.min(4, seconds)
+    for (let i = 0; at < end; i++) {
+      // Goldener Schnitt statt Zufall: unregelmäßig, aber gleichmäßig verteilt.
+      const sway = (i * 0.618) % 1
+      voice.frequency.setTargetAtTime(pitch * (0.88 + sway * 0.26), at, 0.02)
+      mouth.gain.setTargetAtTime(low ? 0.075 : 0.05, at, 0.012)
+      mouth.gain.setTargetAtTime(0, at + 0.055 + sway * 0.04, 0.02)
+      at += 0.12 + sway * 0.09
+    }
+    voice.connect(mouth)
+    mouth.connect(sfx)
+    voice.onended = () => mouth.disconnect()
+    voice.start()
+    voice.stop(at + 0.2)
   }
 
   pause(): void {

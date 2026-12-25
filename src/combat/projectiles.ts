@@ -32,6 +32,8 @@ function multiplier(enemy: Enemy, origin: V): number {
         return Math.abs(side) < 0.48 ? 1.36 : 0.9
       case 'core':
         return side > 0.48 ? 1.27 : 0.74
+      case 'warden':
+        return side > 0.62 ? 1.2 : 0.68
     }
   }
   switch (enemy.kind) {

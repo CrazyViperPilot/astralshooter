@@ -56,6 +56,8 @@ const shapes = [
   { round: 0.78, relief: 3.6 },
   { round: 0.94, relief: 2.7 },
   { round: 0.84, relief: 3.2 },
+  { round: 0.62, relief: 4 },
+  { round: 0.16, relief: 0 },
 ]
 
 function gap(a: Box, b: Box): number {
@@ -95,6 +97,8 @@ export class Terrain {
   readonly chambers: Chamber[]
   readonly tunnels: Tunnel[]
   readonly theme: number
+  /** Ebene Verkleidung statt gewachsener Wände: Außenposten und Hohe Warte. */
+  readonly flat: boolean
   private readonly blocks = new Map<number, Float32Array | null>()
   private readonly shape: (typeof shapes)[number]
   private lastKey = NaN
@@ -102,6 +106,7 @@ export class Terrain {
 
   constructor(level: Level) {
     this.theme = level.theme
+    this.flat = level.theme === 0 || level.theme === 7
     this.shape = shapes[level.theme] ?? shapes[1]
     let surface = 0
     for (const { size } of level.rooms)
@@ -187,10 +192,10 @@ export class Terrain {
     keep(level.start, 2.6)
     for (const item of level.items) keep(item.at, item.type === 'exit' || item.type === 'factory' ? 3.6 : 2.3)
     for (const enemy of level.enemies)
-      keep(enemy.at, ['forge', 'queen', 'core'].includes(enemy.kind) ? 3.6 : 2.2)
+      keep(enemy.at, ['forge', 'queen', 'core', 'warden'].includes(enemy.kind) ? 3.6 : 2.2)
     this.chambers.forEach((chamber) => {
-      if (this.theme === 0) this.breach(chamber)
-      else this.carve(chamber)
+      if (!this.flat) this.carve(chamber)
+      else if (this.theme === 0) this.breach(chamber)
     })
   }
 
@@ -279,6 +284,17 @@ export class Terrain {
         const turn = Math.atan2(y - room.at[1], u) * 5 + s * 0.24 + noise(x * 0.07, y * 0.07, z * 0.07, 2) * 3
         return 1.2 * clamp(large) + 2 * (0.5 + 0.5 * Math.sin(turn + index)) ** 3
       }
+      case 6: {
+        // Salz bricht in Würfeln, große Stufen mit kleineren darauf.
+        const cube = (size: number, salt: number) =>
+          hash01(
+            Math.floor(x / size + index * 0.31),
+            Math.floor(y / size),
+            Math.floor(z / size + index * 0.17),
+            salt,
+          )
+        return 1.2 * clamp(large) + 1.9 * cube(4.3, 3) + 0.85 * cube(2.1, 7)
+      }
       default:
         return 0
     }
@@ -355,12 +371,11 @@ export class Terrain {
     const { u: du, v: dv, free } = this.sway(tunnel, s)
     const off = length3(u - du, v - dv)
     if (off > 8) return Math.max(solid, core)
-    const wave =
-      this.theme === 0
-        ? 0.45
-        : 0.3 +
-          0.35 * noise(x * 0.3, y * 0.3, z * 0.3, 70 + this.theme) +
-          (this.theme === 4 ? 0.35 * Math.cos((s * Math.PI * 2) / 4) : 0)
+    const wave = this.flat
+      ? 0.45
+      : 0.3 +
+        0.35 * noise(x * 0.3, y * 0.3, z * 0.3, 70 + this.theme) +
+        (this.theme === 4 ? 0.35 * Math.cos((s * Math.PI * 2) / 4) : 0)
     const radius = doorRadius + (tubeRadius + wave - doorRadius) * free
     const tube = radius - off
     return Math.max(solid, smoothMax(tube, core, 0.6))

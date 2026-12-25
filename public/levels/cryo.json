@@ -2,9 +2,16 @@
   "version": 1,
   "id": "cryo",
   "name": "Kryostation",
-  "description": "Unter dem Eis ist das Stromnetz ausgefallen. Stelle zwei Systeme wieder her und durchquere die von Tarnjägern bewachten Labore.",
+  "place": "Kryostation · Teufe 1 400 m",
+  "description": "Unter dem Eis ist der Notstrom ausgefallen. Schalte ihn zu, öffne die Entlüftung und berge die Ärztin, die sich im Labor eingeschlossen hat.",
   "theme": 3,
   "start": [0,0,3],
+  "briefing": [
+    {"who":"voss","text":"Die Kryostation versorgt alle tieferen Sohlen mit Notstrom. Schalten Sie den Batteriestapel zu und öffnen Sie die Entlüftung."},
+    {"who":"voss","text":"Dr. Reuter hatte dort Dienst. Wenn sie lebt, bergen Sie sie. Sie wird Ihnen Dinge erzählen. Sie ist erschöpft."},
+    {"who":"voss","text":"Die Jäger hier tarnen sich. Kurz vor dem Schuss blitzen sie auf."},
+    {"who":"mira","text":"Schon wieder ein Schalter, den man nur von Hand umlegen kann. Fällt das nur mir auf?"}
+  ],
   "rooms": [
     {"id":"dock","name":"Kryoschleuse","at":[0,0,0],"size":[28,20,26],"rotation":0,"material":11,"light":"#b4f2ff","decor":"dock","sound":"dock"},
     {"id":"bridge","name":"Eisbrücke","at":[0,0,-43],"size":[28,22,28],"rotation":0,"material":9,"light":"#7abbff","decor":"cryo","sound":"cryo"},
@@ -41,20 +48,20 @@
     {"a":"attic","b":"attic-cache","door":"secret"}
   ],
   "items": [
-    {"type":"log","at":[-5,0,-7],"text":"Netzausfall: Den Batteriestapel unter der Umwälzung einschalten. Die blaue Zugangskarte liegt im hochgelegenen Firnlager. Das Dunkellabor steuert die Notentlüftung."},
+    {"type":"log","at":[-5,0,-7],"text":"Netzausfall. Den Batteriestapel unter der Umwälzung einschalten. Die blaue Zugangskarte liegt oben im Firnlager. Das Dunkellabor steuert die Notentlüftung."},
     {"type":"checkpoint","at":[0,0,-35]},
     {"type":"energy","at":[6,0,-48]},
     {"type":"barrel","at":[-6,-4,-36]},
     {"type":"shield","at":[10,3,-100]},
     {"type":"rockets","at":[-10,1,-86]},
     {"type":"charger","at":[53,1,-98]},
-    {"type":"log","at":[41,-1,-88],"text":"Aufzeichnung: Die Tarnsysteme blitzen kurz vor dem Angriff. Das Quarantänedepot hinter der Kulturkammer ist weiterhin versorgt."},
+    {"type":"log","at":[41,-1,-88],"text":"Laborbuch: Die Tarnjäger blitzen kurz vor dem Angriff auf. Das Quarantänedepot hinter der Kulturkammer wird weiter beliefert. Von wem, weiß ich nicht. A. Reuter."},
     {"type":"ammo","at":[39,-1,-151]},
     {"type":"repair","at":[55,2,-139]},
     {"type":"damage","at":[91,0,-144]},
     {"type":"upgrade","at":[97,1,-150]},
     {"type":"energy","at":[-56,0,-86]},
-    {"type":"machine","at":[-57,-43,-99],"text":"Notstrom wiederhergestellt.","objective":"Batteriestapel wieder zuschalten"},
+    {"type":"machine","at":[-57,-43,-99],"text":"Notstrom liegt an.","objective":"Batteriestapel wieder zuschalten"},
     {"type":"shield","at":[-42,-42,-87]},
     {"type":"rockets","at":[4,-38,-98]},
     {"type":"cloak","at":[-4,-40,-46]},
@@ -63,10 +70,11 @@
     {"type":"invincible","at":[4,42,-150]},
     {"type":"energy","at":[-4,42,-143]},
     {"type":"checkpoint","at":[0,0,-136]},
-    {"type":"terminal","at":[0,0,-153],"text":"Notentlüftung geöffnet. Die Evakuierungsschleuse wartet auf Notstrom.","objective":"Notentlüftung einschalten"},
+    {"type":"terminal","at":[0,0,-153],"text":"Notentlüftung geöffnet.","objective":"Notentlüftung einschalten"},
     {"type":"repair","at":[9,1,-139]},
-    {"type":"rescue","at":[52,0,-151],"text":"Das Medizinschiff empfängt die Kapsel. Die Ärztin hat im Speicher der Drohnen ein Abbild der vermissten Schicht gefunden.","objective":"Ärztin aus der Kulturkammer bergen"},
-    {"type":"exit","at":[0,0,-239]}
+    {"type":"rescue","at":[52,0,-151],"text":"Rettungskapsel ausgeklinkt. An Bord: Dr. Amal Reuter, Ärztin.","objective":"Ärztin aus der Kulturkammer bergen"},
+    {"type":"exit","at":[0,0,-239],"text":"Kurs auf Schacht Neun"},
+    {"type":"log","at":[5,-44,-87],"text":"Falke 06. Ich habe einen von den Kleinen verfehlt, und er ist einfach stehen geblieben. Er hat gefragt, ob Schichtende ist. Ich habe nicht noch mal geschossen.","who":"noor"}
   ],
   "enemies": [
     {"kind":"ghost","at":[6,2,-51]},
@@ -87,5 +95,39 @@
     {"kind":"sniper","at":[9,3,-153]},
     {"kind":"miner","at":[-9,-5,-143],"minDifficulty":2}
   ],
-  "next": "hive"
+  "radio": [
+    {"on":"start","lines":[
+      {"who":"mira","text":"Tausendvierhundert Meter. Der Ton auf der Leitung ist lauter geworden. Das ist wirklich ein Zählen."}
+    ]},
+    {"on":"log","at":"noor","lines":[
+      {"who":"voss","text":"Ich sagte, Sie sollen nicht hinhören."},
+      {"who":"mira","text":"Und das war das erste Mal, dass sie nicht Fälschung gesagt hat."}
+    ]},
+    {"on":"goal","at":"Batteriestapel wieder zuschalten","lines":[
+      {"who":"voss","text":"Notstrom liegt an. Das dritte Glied. Sehr gut, Falke 07. Wirklich sehr gut."},
+      {"who":"mira","text":"Sie klingt erleichtert. Ich mag das nicht."}
+    ]},
+    {"on":"room","at":"blackout","calm":14,"lines":[
+      {"who":"lot","text":"Adam Brandt. Pavel Anders. Leyla Aksoy."},
+      {"who":"mira","text":"Sie bleiben stehen. Alle auf einmal. Als würden sie zuhören."},
+      {"who":"lot","text":"Einundvierzig fehlen. Ich zähle."},
+      {"who":"riegel","text":"Nichts verlässt den Berg."}
+    ]},
+    {"on":"goal","at":"Ärztin aus der Kulturkammer bergen","lines":[
+      {"who":"amal","text":"Reuter, Ärztin. Hören Sie bitte zu, bevor Sie wieder schießen."},
+      {"who":"amal","text":"Hier lag eine abgestürzte Drohne. Ich habe sie untersucht wie einen Patienten. In ihrem Speicher war ein Mensch."},
+      {"who":"amal","text":"Pavel Anders, Hauer, vierunddreißig. Er hat mich gefragt, wie spät es ist."},
+      {"who":"jost","text":"Pavel ist in Schacht Neun geblieben. Der ist tot."},
+      {"who":"amal","text":"Ja. Das weiß er."}
+    ]}
+  ],
+  "debriefing": [
+    {"who":"amal","text":"Reuter, von der Barke. Ich schulde Ihnen eine Antwort auf die Frage, die Sie nicht stellen können: Auf wen haben Sie da geschossen?"},
+    {"who":"ines","text":"Auf Gussformen. Das Gitter hat Schicht Neun bewahrt, jedes Wort über Helmfunk. Bricht eine Drohne, fällt das Muster zurück in den Stein."},
+    {"who":"amal","text":"Sie sterben nicht noch einmal. Sie erschrecken nur."},
+    {"who":"mira","text":"Soll mich das trösten?"},
+    {"who":"amal","text":"Nein. Es soll stimmen."},
+    {"who":"jost","text":"Unter der Kryo liegt Schacht Neun. Da hängt mein Brett."}
+  ],
+  "next": "shaft"
 }

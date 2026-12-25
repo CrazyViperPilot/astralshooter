@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three'
 import { combat, damagePlayer, spawn } from './combat'
 import { itemTypes } from './types'
 import type { Input, ItemType, Kind, Level, Prop, Settings, State } from './types'
+import { broadcast } from './radio'
 import { World } from './world'
 
 const playerRadius = 0.85
@@ -33,6 +34,7 @@ const actions: Partial<Record<ItemType, string>> = {
   log: 'Logbuch lesen [F]',
   rescue: 'Rettungskapsel ausklinken [F]',
 }
+const missionHint = 'Missionsziele abschließen'
 const worlds = new WeakMap<Level, World>()
 const previousInput = new WeakMap<State, { use: boolean; boost: boolean }>()
 
@@ -46,7 +48,7 @@ export function createState(level: Level, difficulty: number): State {
     hp: item.type === 'factory' ? 100 : item.type === 'barrel' ? 22 : 1,
   }))
   const enemies = level.enemies
-    .filter((enemy) => (enemy.minDifficulty ?? 0) <= grade)
+    .filter((enemy) => !enemy.after && (enemy.minDifficulty ?? 0) <= grade)
     .map((enemy, id) => spawn(enemy.kind, new Vector3(...enemy.at), id, enemy.objective))
   const room = level.rooms.find((room) =>
     room.at.every((coordinate, i) => Math.abs(coordinate - level.start[i]) <= room.size[i] / 2),
@@ -58,6 +60,7 @@ export function createState(level: Level, difficulty: number): State {
     enemies,
     shots: [],
     visited: room ? [room.id] : [],
+    heard: [],
     doors: level.links.map((link) => ({
       open: link.door ? 0 : 1,
       unlocked: !link.door || link.door === 'auto',
@@ -264,18 +267,19 @@ function operate(s: State, item: Prop): void {
   if (item.objective || !station) item.used = true
   s.events.push(
     { type: 'terminal', p: item.p, id: itemTypes.indexOf(item.type) },
-    { type: 'message', p: item.p, text },
+    { type: 'message', p: item.p, text, who: item.who ?? (item.type === 'log' ? 'log' : undefined) },
   )
 }
 
-function secureDoors(s: State, world: World, dt: number, complete: boolean): void {
+function secureDoors(s: State, world: World, dt: number, pending: string[]): void {
   const player = s.player
   for (const portal of world.portals) {
     const { center, link, index } = portal
     if (!link.door) continue
     const door = s.doors[index]
     const near = center.distanceToSquared(player.p) < doorReach * doorReach
-    if (link.door === 'mission' && complete) door.unlocked = true
+    if (link.door === 'mission' && (link.needs ? !pending.includes(link.needs) : !pending.length))
+      door.unlocked = true
     if ((link.door === 'red' || link.door === 'blue') && player.keys.includes(link.door)) door.unlocked = true
     const triggered =
       link.door === 'auto'
@@ -333,7 +337,7 @@ function interact(s: State, world: World, use: boolean): void {
       }
     } else if (link.door === 'red') s.hint = 'Rote Zugangskarte erforderlich'
     else if (link.door === 'blue') s.hint = 'Blaue Zugangskarte erforderlich'
-    else if (link.door === 'mission') s.hint = 'Missionsziele abschließen'
+    else if (link.door === 'mission') s.hint = link.needs ? 'Verriegelt · ' + link.needs : missionHint
   }
   if (use && action) action()
 }
@@ -392,6 +396,16 @@ function hazards(s: State, world: World, dt: number): void {
   }
 }
 
+/** Ruft die Gegner, die auf ein erledigtes Ziel gewartet haben. */
+function follow(s: State, goal: string): void {
+  const wave = s.level.enemies.filter(
+    (enemy) => enemy.after === goal && (enemy.minDifficulty ?? 0) <= s.difficulty,
+  )
+  let id = s.enemies.reduce((highest, enemy) => Math.max(highest, enemy.id), -1)
+  for (const { kind, at } of wave) s.enemies.push(spawn(kind, new Vector3(...at), ++id))
+  if (wave.length) s.events.push({ type: 'alarm', p: s.player.p.clone() })
+}
+
 export function tick(s: State, world: World, input: Input, options: Settings, dt: number): void {
   if (s.status !== 'playing' || dt <= 0) return
   worlds.set(s.level, world)
@@ -405,10 +419,10 @@ export function tick(s: State, world: World, input: Input, options: Settings, dt
   const previous = previousInput.get(s)
   const boosting = fly(s, world, input, options, dt)
   if (boosting && !previous?.boost) s.events.push({ type: 'boost', p: pilot.p.clone() })
-  const goalsBefore = objectives(s).length
+  const before = objectives(s)
   interact(s, world, input.use && !previous?.use)
   previousInput.set(s, { use: input.use, boost: boosting })
-  secureDoors(s, world, dt, goalsBefore === 0)
+  secureDoors(s, world, dt, before)
   hazards(s, world, dt)
   if (pilot.hull > 0) combat(s, world, input, dt)
   if (pilot.hull <= 0) {
@@ -417,13 +431,15 @@ export function tick(s: State, world: World, input: Input, options: Settings, dt
     return
   }
 
-  const complete = goalsBefore === 0 || objectives(s).length === 0
-  if (!complete) return
-  if (goalsBefore > 0) {
+  const pending = objectives(s)
+  for (const goal of before) if (!pending.includes(goal)) follow(s, goal)
+  broadcast(s, pending)
+  if (pending.length) return
+  if (before.length) {
     for (const [index, link] of s.level.links.entries())
       if (link.door === 'mission') s.doors[index].unlocked = true
     s.events.push({ type: 'message', text: 'Missionsziele erfüllt. Ausgang freigegeben.' })
-    if (s.hint === 'Missionsziele abschließen') s.hint = ''
+    if (s.hint === missionHint) s.hint = ''
   }
   const escapeTime = s.level.escape ?? 0
   if (escapeTime > 0 && s.escape === 0) {

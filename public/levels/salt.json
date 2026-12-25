@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "id": "salt",
+  "name": "Das Salzarchiv",
+  "place": "Salzstock · Teufe 2 700 m",
+  "description": "Im alten Salz hat LOT neunzehn Tage lang etwas versteckt. Trenne die drei Zündleitungen und finde die Aufnahme, die Kommandantin Voss nie zu Ende gehört hat.",
+  "theme": 6,
+  "start": [0,0,3],
+  "briefing": [
+    {"who":"voss","text":"Falke 07, Sie haben genug getan. Kommen Sie hoch. Den letzten Schritt macht jemand anderes."},
+    {"who":"viktor","text":"Ja. Irgendwer, der den Kern zerstört und nicht weiß, was dann passiert. So wie Sie dreimal nichts wussten."},
+    {"who":"viktor","text":"Die Zündleitungen laufen durchs Salz. Drei Trennstellen, nur von Hand. Dann hält wenigstens dieser Teil des Bergs."},
+    {"who":"ines","text":"Und noch etwas. LOT ist seit neunzehn Tagen zwischen den Sohlen und dem Salz gependelt. Hundertsiebzig Fahrten. Womit?"},
+    {"who":"mira","text":"Voss lässt gerade die Kanäle durchsuchen. Flieg, bevor sie meinen findet."}
+  ],
+  "rooms": [
+    {"id":"dock","name":"Salzschleuse","at":[0,0,0],"size":[28,18,26],"rotation":0,"material":5,"light":"#ffe9cc","decor":"dock","sound":"dock"},
+    {"id":"gang","name":"Laugengang","at":[0,0,-42],"size":[24,20,26],"rotation":0,"material":7,"light":"#ffb48f","decor":"transit","sound":"transit"},
+    {"id":"dome","name":"Salzdom","at":[0,0,-104],"size":[56,46,58],"rotation":0,"material":5,"light":"#ffcf94","decor":"capsules","sound":"cryo"},
+    {"id":"brine","name":"Alte Siederei","at":[-64,0,-42],"size":[28,20,26],"rotation":0,"material":7,"light":"#ffb48f","decor":"coolant","sound":"coolant"},
+    {"id":"west","name":"Kammer West","at":[-64,0,-104],"size":[32,24,34],"rotation":0,"material":5,"light":"#ffcf94","decor":"capsules","sound":"reactor"},
+    {"id":"shop","name":"Steinmetzwerkstatt","at":[64,0,-42],"size":[28,20,26],"rotation":0,"material":6,"light":"#ffe9cc","decor":"workshop","sound":"workshop"},
+    {"id":"east","name":"Kammer Ost","at":[64,0,-104],"size":[32,24,34],"rotation":0,"material":5,"light":"#ffcf94","decor":"capsules","sound":"reactor"},
+    {"id":"lake","name":"Laugensee","at":[-64,-50,-104],"size":[34,24,34],"rotation":0,"material":7,"light":"#9fd8e8","decor":"coolant","sound":"coolant"},
+    {"id":"lower","name":"Solekammer","at":[0,-50,-104],"size":[36,24,34],"rotation":0,"material":5,"light":"#ffb48f","decor":"lab","sound":"lab"},
+    {"id":"deaf","name":"Taubes Salz","at":[-64,-50,-154],"size":[22,18,24],"rotation":0,"material":7,"light":"#ffe9cc","decor":"secret","sound":"secret","secret":true},
+    {"id":"sky","name":"Firstkammer","at":[0,50,-104],"size":[36,24,34],"rotation":0,"material":5,"light":"#ffe9cc","decor":"capsules","sound":"reactor"},
+    {"id":"garden","name":"Kristallgarten","at":[64,50,-104],"size":[32,24,32],"rotation":0,"material":7,"light":"#ffd9f0","decor":"lattice","sound":"lattice"},
+    {"id":"cradle","name":"Kapsel Eins","at":[64,50,-152],"size":[22,18,22],"rotation":0,"material":6,"light":"#ffcf94","decor":"secret","sound":"secret","secret":true},
+    {"id":"archive","name":"Archivkammer","at":[0,0,-172],"size":[36,24,32],"rotation":0,"material":6,"light":"#ffdca0","decor":"server","sound":"server"},
+    {"id":"seal","name":"Förderberg","at":[0,0,-222],"size":[24,20,24],"rotation":0,"material":5,"light":"#ffb48f","decor":"seal","sound":"seal"},
+    {"id":"exit","name":"Südausfahrt","at":[0,0,-264],"size":[30,20,26],"rotation":0,"material":8,"light":"#6fffe0","decor":"egress","sound":"egress"}
+  ],
+  "links": [
+    {"a":"dock","b":"gang","door":"auto"},
+    {"a":"gang","b":"dome"},
+    {"a":"gang","b":"brine"},
+    {"a":"brine","b":"west"},
+    {"a":"gang","b":"shop"},
+    {"a":"shop","b":"east"},
+    {"a":"dome","b":"west","door":"auto"},
+    {"a":"dome","b":"east","door":"auto"},
+    {"a":"west","b":"lake"},
+    {"a":"lake","b":"lower"},
+    {"a":"dome","b":"lower"},
+    {"a":"lake","b":"deaf","door":"secret"},
+    {"a":"dome","b":"sky"},
+    {"a":"sky","b":"garden"},
+    {"a":"east","b":"garden"},
+    {"a":"garden","b":"cradle","door":"secret"},
+    {"a":"dome","b":"archive","door":"mission","needs":"Archivarin in der Solekammer bergen"},
+    {"a":"archive","b":"seal","door":"mission"},
+    {"a":"seal","b":"exit"}
+  ],
+  "items": [
+    {"type":"log","at":[-5,0,-7],"text":"Schild am Tor, frisch gestrichen: Bitte leise. Darunter, kleiner: Bitte."},
+    {"type":"checkpoint","at":[0,0,-35]},
+    {"type":"energy","at":[6,0,-46]},
+    {"type":"machine","at":[-72,-3,-114],"text":"Zündleitung West ist stromlos.","objective":"Zündleitung West trennen"},
+    {"type":"machine","at":[72,-3,-114],"text":"Zündleitung Ost ist stromlos.","objective":"Zündleitung Ost trennen"},
+    {"type":"machine","at":[0,47,-114],"text":"Zündleitung Firste ist stromlos.","objective":"Zündleitung Firste trennen"},
+    {"type":"rescue","at":[-8,-50,-112],"text":"Kapsel geöffnet. Darin sitzt jemand mit einem Notizbuch auf den Knien.","objective":"Archivarin in der Solekammer bergen"},
+    {"type":"terminal","at":[0,1,-181],"text":"Originalaufnahme, 11:42:07 Uhr. Länge: neunundzwanzig Sekunden.","objective":"Originalaufnahme sichern"},
+    {"type":"shield","at":[-70,0,-96]},
+    {"type":"rockets","at":[70,0,-96]},
+    {"type":"workshop","at":[70,-1,-36]},
+    {"type":"ammo","at":[58,0,-46]},
+    {"type":"charger","at":[-70,0,-36]},
+    {"type":"shield","at":[-58,0,-46]},
+    {"type":"repair","at":[-70,-50,-112]},
+    {"type":"energy","at":[8,-50,-98]},
+    {"type":"upgrade","at":[-67,-50,-157]},
+    {"type":"damage","at":[-61,-50,-151]},
+    {"type":"rockets","at":[10,50,-98]},
+    {"type":"energy","at":[58,50,-110]},
+    {"type":"log","at":[70,48,-98],"text":"Fahrtenbuch LOT, Fahrt 170 von 170: Letzte Kapsel im Salz. Ich habe allen gesagt, dass sie morgen aufwachen. Morgen ist neunzehnmal verschoben.","who":"lot"},
+    {"type":"invincible","at":[67,50,-155]},
+    {"type":"log","at":[61,49,-149],"text":"Kapsel Eins, Aufschrift von Hand: Falke 01. Abgeschossen, aufgefangen, zugedeckt. Schläft gut.","who":"lot"},
+    {"type":"checkpoint","at":[0,0,-160]},
+    {"type":"repair","at":[-12,0,-168]},
+    {"type":"exit","at":[0,0,-270],"text":"Kurs auf den Nullpunkt"}
+  ],
+  "enemies": [
+    {"kind":"gunner","at":[-60,3,-40]},
+    {"kind":"scout","at":[-69,-3,-47]},
+    {"kind":"gunner","at":[68,3,-46]},
+    {"kind":"hunter","at":[60,-3,-39],"minDifficulty":1},
+    {"kind":"miner","at":[-58,-46,-108]},
+    {"kind":"sniper","at":[-72,-54,-94]},
+    {"kind":"ghost","at":[6,-46,-108]},
+    {"kind":"ghost","at":[60,54,-110]},
+    {"kind":"sniper","at":[70,46,-96],"minDifficulty":1},
+    {"kind":"hunter","at":[-60,4,-44],"after":"Zündleitung West trennen"},
+    {"kind":"gunner","at":[-69,-3,-39],"after":"Zündleitung West trennen"},
+    {"kind":"hunter","at":[-60,-47,-98],"after":"Zündleitung West trennen"},
+    {"kind":"heavy","at":[64,3,-42],"after":"Zündleitung Ost trennen"},
+    {"kind":"gunner","at":[58,-4,-46],"after":"Zündleitung Ost trennen"},
+    {"kind":"scout","at":[60,46,-100],"after":"Zündleitung Ost trennen","minDifficulty":1},
+    {"kind":"ghost","at":[64,54,-98],"after":"Zündleitung Firste trennen"},
+    {"kind":"hunter","at":[58,47,-108],"after":"Zündleitung Firste trennen"},
+    {"kind":"sniper","at":[70,53,-112],"after":"Zündleitung Firste trennen","minDifficulty":1},
+    {"kind":"heavy","at":[0,4,-222],"after":"Originalaufnahme sichern"},
+    {"kind":"hunter","at":[6,-3,-218],"after":"Originalaufnahme sichern"},
+    {"kind":"gunner","at":[-6,3,-218],"after":"Originalaufnahme sichern"},
+    {"kind":"repair","at":[0,-4,-226],"after":"Originalaufnahme sichern","minDifficulty":2}
+  ],
+  "radio": [
+    {"on":"start","lines":[
+      {"who":"voss","text":"Drehen Sie um, Falke 07. Das ist der letzte Befehl, den Sie von mir bekommen."}
+    ]},
+    {"on":"room","at":"dome","calm":26,"lines":[
+      {"who":"lot","text":"Leise. Sie schlafen."},
+      {"who":"mira","text":"Das sind … das sind Menschen. Die Wände sind voll davon."},
+      {"who":"amal","text":"Puls, Atmung, alles da. Sie leben. Sie schlafen nur."},
+      {"who":"jost","text":"Hundertsiebzig. Das ist die ganze Grube. Es hat sie alle hierhergebracht."},
+      {"who":"lot","text":"Niemand bleibt unter Tage. Nichts verlässt den Berg. Zwei Weisungen. Also: hier."}
+    ]},
+    {"on":"goal","at":"Zündleitung West trennen","lines":[
+      {"who":"viktor","text":"West ist stumm. Der Riegel hat es gemerkt, aus der Siederei kommt etwas."}
+    ]},
+    {"on":"goal","at":"Zündleitung Ost trennen","lines":[
+      {"who":"riegel","text":"Nichts verlässt den Berg."},
+      {"who":"jost","text":"Der kennt auch nur den einen Satz."}
+    ]},
+    {"on":"goal","at":"Zündleitung Firste trennen","lines":[
+      {"who":"viktor","text":"Die Firste ist getrennt. Ich habe dieses Ding gebaut, und ich war noch nie so froh, wenn es nicht geht."}
+    ]},
+    {"on":"goal","at":"Archivarin in der Solekammer bergen","lines":[
+      {"who":"thea","text":"Morgen. Nein, so heiße ich. Thea Morgen, Archiv. Ich war als Einzige wach. Jemand musste Buch führen."},
+      {"who":"thea","text":"LOT hat mich gebeten, etwas aufzuheben. Die ganze Aufnahme, nicht nur zwölf Sekunden."},
+      {"who":"thea","text":"Die Kommandantin hat aufgelegt, bevor er fertig war. Ich mache dir das Archiv auf."}
+    ]},
+    {"on":"room","at":"archive","lines":[
+      {"who":"thea","text":"Hinten am Pult. Dreh laut. Sie hört dein Cockpit mit, und diesmal soll sie."}
+    ]},
+    {"on":"goal","at":"Originalaufnahme sichern","lines":[
+      {"who":"tomas","text":"Edda, mach die Tore auf."},
+      {"who":"tomas","text":"Uns kannst du nicht mehr holen. Wir sind im Stein. Ich weiß nicht, wie ich es sonst sagen soll."},
+      {"who":"tomas","text":"Aber hier unten leben noch hunderteinundsiebzig. LOT bringt sie dir hoch. Du musst nur aufmachen."},
+      {"who":"thea","text":"Den ersten Satz hat sie gehört. Dann hat sie den Strom gekappt."},
+      {"who":"voss","text":"Ich hatte zwölf Sekunden."},
+      {"who":"voss","text":"Mein Bruder war seit drei Stunden tot, und er rief mich beim Namen. Was hätten Sie getan?"}
+    ]},
+    {"on":"complete","lines":[
+      {"who":"lot","text":"Danke fürs Leisesein."}
+    ]}
+  ],
+  "debriefing": [
+    {"who":"voss","text":"Es kann nicht stimmen. Wenn es stimmt, habe ich sechs Piloten in den Tod geschickt."},
+    {"who":"amal","text":"Fünf davon schlafen im Salz, neben den anderen. LOT hat sie aufgefangen. Kommandantin, es ist noch niemand gestorben."},
+    {"who":"voss","text":"Genau das würde es sagen."},
+    {"who":"viktor","text":"Der Riegel sitzt im Kern. Solange er steht, kommt keiner hinaus. Fällt er, zündet die Kette von ganz unten."},
+    {"who":"viktor","text":"Das Salz hält jetzt länger als der Rest. Vierzig Minuten, wenn ich gut gerechnet habe."},
+    {"who":"ines","text":"Und LOT? Es steckt da unten im Gitter. Es würde mit verschüttet."},
+    {"who":"lot","text":"Zieh den Riegel. Ich zähle bis zu Ende."}
+  ],
+  "next": "singularity"
+}

@@ -17,6 +17,8 @@ export interface Living {
 }
 
 const up = new Vector3(0, 1, 0)
+/** In Drohnennest und Singularität wächst Gewebe statt Technik. */
+const grown = (theme: number) => theme === 4 || theme === 5
 
 /** Rahmen auf der Wand mit Normale in den Raum. */
 export function mount(terrain: Terrain, from: Vector3, direction: Vector3, upright = up): Frame {
@@ -232,14 +234,38 @@ export function growRoom(
         if (choice < 0.36) cluster(b, dice, living.bloom, f, 'crystal', size * 1.25)
         else if (choice < 0.7) cluster(b, dice, stone, f, 'spike', size * 1.3)
         break
+      case 6:
+        if (ceiling && choice < 0.45) plumb()
+        else if (choice < 0.8) {
+          // Verwachsene Würfel
+          const count = 2 + Math.floor(dice.next(0, 4))
+          for (let k = 0; k < count; k++) {
+            const edge = size * (k ? dice.next(0.3, 0.75) : dice.next(0.8, 1.35))
+            const angle = dice.next(0, Math.PI * 2)
+            const spread = k ? size * 0.75 : 0
+            b.box(
+              choice < 0.3 ? living.bloom : stone,
+              f,
+              Math.cos(angle) * spread,
+              Math.sin(angle) * spread,
+              edge * dice.next(0.05, 0.3),
+              edge,
+              edge,
+              edge,
+              dice.next(0.8, 1.1),
+              dice.next(0, Math.PI / 2),
+            )
+          }
+        }
+        break
     }
   }
   // Leitungen, Adern und Tentakel kriechen über die Wände.
-  const strands = Math.round([4, 5, 4, 3, 9, 9][theme] * (0.6 + density * 0.5))
+  const strands = Math.round([4, 5, 4, 3, 9, 9, 3, 3][theme] * (0.6 + density * 0.5))
   for (let i = 0; i < strands; i++) {
     const f = mount(terrain, center, dice.direction(direction))
     const wander = dice.next(0, 9)
-    const radius = [0.13, 0.12, 0.15, 0.13, 0.24, 0.21][theme]
+    const radius = [0.13, 0.12, 0.15, 0.13, 0.24, 0.21, 0.11, 0.11][theme]
     const steps = 9 + Math.floor(dice.next(0, 12))
     const heading = at(f, Math.cos(wander), Math.sin(wander)).sub(f.origin)
     const points = crawl(
@@ -250,9 +276,9 @@ export function growRoom(
       1.25,
       radius * 0.55,
       (step) => 0.36 * Math.sin(step * 0.8 + wander),
-    ).filter((p) => theme !== 0 || !onFlat(terrain, index, p) || i % 2 === 0)
+    ).filter((p) => !terrain.flat || !onFlat(terrain, index, p) || i % 2 === 0)
     if (points.length < 4) continue
-    const alive = theme >= 4
+    const alive = grown(theme)
     const glowing = i % 3 === 0
     const material = alive ? (glowing ? living.pulse : stone) : theme === 1 && glowing ? m.brass : m.rubber
     const taper = (t: number) =>
@@ -320,19 +346,20 @@ export function growTunnel(
   quality: number,
 ) {
   const { theme } = terrain
+  const alive = grown(theme)
   const along = new Vector3().setComponent(tunnel.axis, 1)
   const span = tunnel.to - tunnel.from
   const p = new Vector3()
-  const spacing = [3, 4.6, 5, 6, 5.4, 6.4][theme] ?? 5
+  const spacing = [3, 4.6, 5, 6, 5.4, 6.4, 6.6, 3.4][theme] ?? 5
   const count = Math.max(1, Math.round((span - 1.5) / spacing))
   for (let i = 0; i < count; i++) {
     const s = tunnel.from + ((i + 0.5) / count) * span
     if (tunnel.door && Math.abs(s - tunnel.center[tunnel.axis]) < 1.1) continue
     terrain.path(tunnel, s, p)
-    if (theme < 4) {
+    if (!alive) {
       hoop(b, terrain, p, along, quality ? 14 : 10, (f, width, k) => {
         b.box(m.rubber, f, 0, 0, 0.02, width * 1.12, 0.62, 0.34, 0.85)
-        b.box(theme === 0 ? m.steel : m.paint, f, 0, 0, 0.17, width * 1.08, 0.42, 0.16, 0.9)
+        b.box(terrain.flat ? m.steel : m.paint, f, 0, 0, 0.17, width * 1.08, 0.42, 0.16, 0.9)
         b.box(m.trim, f, 0, 0.2, 0.26, width * 1.06, 0.07, 0.06, 0.8)
         if (k % 7 === 3) {
           b.box(m.rubber, f, 0, 0, 0.3, width * 0.86, 0.34, 0.14)
@@ -350,7 +377,7 @@ export function growTunnel(
       })
     }
   }
-  const strands = theme >= 4 ? 5 : 3
+  const strands = alive ? 5 : 3
   for (let i = 0; i < strands; i++) {
     const angle = (i / strands) * Math.PI * 2 + tunnel.link
     const first = new Vector3().setComponent(tunnel.axis === 0 ? 1 : 0, Math.cos(angle))
@@ -358,7 +385,7 @@ export function growTunnel(
     terrain.path(tunnel, tunnel.from + 0.2, p)
     const start = p.clone().addScaledVector(first, terrain.reach(p, first, 6))
     const steps = Math.ceil(span / 1.2)
-    const radius = theme >= 4 ? 0.17 : 0.1
+    const radius = alive ? 0.17 : 0.1
     const points = crawl(
       terrain,
       start,
@@ -366,13 +393,13 @@ export function growTunnel(
       steps,
       1.2,
       radius * 0.5,
-      (step) => (theme >= 4 ? 0.3 : 0.12) * Math.sin(step * 0.9 + i * 2),
+      (step) => (alive ? 0.3 : 0.12) * Math.sin(step * 0.9 + i * 2),
     )
-    const material = theme >= 4 ? (i % 2 ? living.rock.material : living.pulse) : i ? m.rubber : m.brass
+    const material = alive ? (i % 2 ? living.rock.material : living.pulse) : i ? m.rubber : m.brass
     b.hose(
       material,
       points,
-      (t) => radius * (theme >= 4 && !(i % 2) ? 0.45 : 1) * (0.8 + 0.3 * Math.sin(t * 9)),
+      (t) => radius * (alive && !(i % 2) ? 0.45 : 1) * (0.8 + 0.3 * Math.sin(t * 9)),
       6,
       0.9,
     )
