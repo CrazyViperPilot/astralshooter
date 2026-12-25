@@ -12,7 +12,7 @@
 
 ## Organische Stationen und Gegner
 
-Liegt auf dem Branch `claude/sweet-sagan-wi019h` und ist **nicht veröffentlicht**. `main` und `gh-pages` enthalten den vorherigen Stand. Nach Freigabe durch den Projektinhaber zusammenführen und gh-pages aus `dist` erneuern. Wandformen und Relief je Station stehen in `src/core/terrain.ts`, die Oberflächen in `src/rendering/station/rock.ts`, die Gegner in `src/rendering/models/enemies.ts`.
+Am 25. Dezember 2026 vom Projektinhaber freigegeben, in `main` übernommen und über `gh-pages` veröffentlicht. Der Hardwaretest auf der Quest 3 steht aus. Wandformen und Relief je Station stehen in `src/core/terrain.ts`, die Oberflächen in `src/rendering/station/rock.ts`, die Gegner in `src/rendering/models/enemies.ts`.
 
 ## Einstieg
 
