@@ -188,7 +188,11 @@ export class Station {
     scene.fog = this.fog
     scene.add(this.group)
     this.group.add(
-      new HemisphereLight(skyColors[theme] ?? skyColors[0], groundColors[theme] ?? groundColors[0], theme === 0 ? 2.2 : 1.8),
+      new HemisphereLight(
+        skyColors[theme] ?? skyColors[0],
+        groundColors[theme] ?? groundColors[0],
+        theme === 0 ? 2.2 : 1.8,
+      ),
     )
     this.lighting = Array.from(
       { length: options.quality === 0 ? 2 : 3 },

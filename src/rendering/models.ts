@@ -1,3 +1,4 @@
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { targetRadius } from '../core/targetSize'
 import {
   Group,
@@ -6,6 +7,7 @@ import {
   Matrix4,
   Mesh,
   Quaternion,
+  SkinnedMesh,
   TorusGeometry,
   Vector3,
   type BufferGeometry,
@@ -17,36 +19,35 @@ import {
 import type { Enemy, Kind, Settings, State } from '../core/types'
 import { Cockpit } from './models/cockpit'
 import { Effects } from './models/effects'
-import { enemyColors, enemyPrototypes, fadeMaterials } from './models/enemies'
+import { creatureHide, flex } from './models/creature'
+import type { Hide } from './models/creature'
+import { enemyColors, enemyPrototypes } from './models/enemies'
 import { glow } from './models/kit'
 import { Weapons } from './models/weapons'
 
 export { ship } from './models/ship'
 
-type EnemyParts = {
-  rotor?: Object3D
-  weak?: Object3D
-  aft?: Object3D
-  port?: Object3D
-  starboard?: Object3D
-}
-
 type EnemyView = {
   root: Group
   model: Group
-  parts: EnemyParts
-  ghost?: Group
+  joints: Object3D[]
+  rotor?: Object3D
+  weak?: Object3D
+  hide: Hide
   warning: Mesh
   kind: Kind
   seen: number
   bank: number
+  /** Laufende Uhr der Gelenke, damit Tempowechsel nicht springen. */
+  beat: number
+  flare: number
   fresh: boolean
 }
 
 export class Models {
   private readonly enemyRoot = new Group()
-  private readonly prototypes = enemyPrototypes()
-  private readonly ghost = this.prototypes.get('ghost')!.clone()
+  private readonly prototypes: Map<Kind, Group>
+  private readonly hides: Hide[] = []
   private readonly enemies = new Map<number, EnemyView>()
   private readonly inactive = new Map<Kind, EnemyView[]>()
   private readonly warningGeometry = new IcosahedronGeometry(1, 1)
@@ -64,16 +65,18 @@ export class Models {
   private readonly cockpit: Cockpit
   private readonly weapons: Weapons
   private readonly effects: Effects
+  private readonly fine: boolean
   private frame = 0
 
   constructor(scene: Scene, camera: PerspectiveCamera, options: Settings) {
+    this.fine = options.quality > 0
+    this.prototypes = enemyPrototypes(this.fine ? 1 : 0.65)
     scene.add(this.enemyRoot)
     if (options.shadows)
       for (const model of this.prototypes.values())
         model.traverse((o) => {
           if (o instanceof Mesh) o.castShadow = true
         })
-    fadeMaterials(this.ghost)
     for (const [kind, color] of Object.entries(enemyColors))
       this.warningMaterials.set(kind as Kind, glow(color, 4.5))
     this.cockpit = new Cockpit(camera, options)
@@ -100,27 +103,40 @@ export class Models {
       reuse.bank = 0
       return reuse
     }
-    const model = this.prototypes.get(enemy.kind)!.clone()
+    const model = clone(this.prototypes.get(enemy.kind)!) as Group
     const root = new Group()
     const warning = new Mesh(this.warningGeometry, this.warningMaterials.get(enemy.kind))
     root.name = enemy.kind
     root.add(model, warning)
     warning.visible = false
     this.enemyRoot.add(root)
-    const ghost = enemy.kind === 'ghost' ? this.ghost.clone() : undefined
-    if (ghost) root.add(ghost)
-    const parts: EnemyParts = {
+    const hide = creatureHide(enemyColors[enemy.kind], this.fine)
+    this.hides.push(hide)
+    const joints: Object3D[] = []
+    model.traverse((part) => {
+      if (part instanceof Mesh) part.material = hide.material
+      if (part.userData.joint) joints.push(part)
+    })
+    return {
+      root,
+      model,
+      joints,
+      hide,
+      warning,
       rotor: model.getObjectByName('rotor'),
       weak: model.getObjectByName('weak'),
-      aft: model.getObjectByName('aft'),
-      port: model.getObjectByName('port'),
-      starboard: model.getObjectByName('starboard'),
+      kind: enemy.kind,
+      bank: 0,
+      beat: enemy.id * 1.7,
+      flare: 0,
+      seen: 0,
+      fresh: true,
     }
-    return { root, model, parts, warning, ghost, kind: enemy.kind, bank: 0, seen: 0, fresh: true }
   }
 
-  private pose(view: EnemyView, enemy: Enemy, time: number, damping: number) {
-    const { root, parts, warning } = view
+  private pose(view: EnemyView, enemy: Enemy, time: number, dt: number) {
+    const damping = 1 - Math.exp(-14 * dt)
+    const { root, hide, warning } = view
     const bob = Math.sin(
       time * (enemy.kind === 'heavy' || enemy.kind === 'forge' ? 2.5 : 4.3) + enemy.id * 2.399,
     )
@@ -141,27 +157,31 @@ export class Models {
       if (view.fresh) root.quaternion.copy(this.rotation)
       else root.quaternion.slerp(this.rotation, damping)
       view.model.rotation.z = view.bank + bob * 0.035
-      if (view.ghost) view.ghost.rotation.z = view.model.rotation.z
     }
     view.fresh = false
-    if (view.ghost) {
-      view.ghost.visible = enemy.cloaked
-      view.model.visible = !enemy.cloaked
-    }
     const exposed = enemy.mode === 'exposed'
     const wind = enemy.wind > 0
-    const spin = enemy.stun > 0 ? 0.9 : 2.5 + enemy.phase * 1.65 + (wind ? 3.2 : 0)
-    if (parts.rotor) {
-      if (enemy.kind === 'scout' || enemy.kind === 'repair') parts.rotor.rotation.y = time * spin + enemy.id
-      else parts.rotor.rotation.z = time * spin + enemy.id
+    // Getarnt bleibt nur ein bläulicher Schimmer der Umrisse.
+    const { material } = hide
+    if (material.transparent !== enemy.cloaked) {
+      material.transparent = enemy.cloaked
+      material.depthWrite = !enemy.cloaked
+      material.opacity = enemy.cloaked ? 0.13 : 1
+      material.needsUpdate = true
     }
-    if (parts.weak) {
+    hide.time.value = time
+    hide.damage.value = 1 - Math.max(0, enemy.hp / enemy.max)
+    view.flare += ((wind ? 1 : exposed ? 0.7 : 0) - view.flare) * (1 - Math.exp(-9 * dt))
+    hide.charge.value = view.flare
+    const stunned = enemy.stun > 0
+    const speed = Math.min(1, enemy.v.length() / 12)
+    view.beat += dt * (stunned ? 0.25 : 0.8 + speed * 0.7 + enemy.phase * 0.25)
+    flex(view.joints, view.beat, 1, stunned ? 0.45 : 1, view.flare)
+    if (view.rotor) view.rotor.rotation.z = view.beat * (0.7 + enemy.phase * 0.5)
+    if (view.weak) {
       const pulse = Math.sin(time * (exposed ? 15 : 6) + enemy.id)
-      parts.weak.scale.setScalar(1 + pulse * (exposed ? 0.21 : 0.06) + (exposed ? 0.11 : 0))
+      view.weak.scale.setScalar(1 + pulse * (exposed ? 0.12 : 0.04) + (exposed ? 0.08 : 0))
     }
-    if (parts.aft) parts.aft.scale.z = 1 + 0.029 * bob + 0.025 * Math.min(1, enemy.v.length() / 8)
-    if (parts.port) parts.port.rotation.z = (0.059 + (wind ? 0.1 : 0)) * bob
-    if (parts.starboard) parts.starboard.rotation.z = -(0.059 + (wind ? 0.1 : 0)) * bob
     warning.visible = wind && !enemy.cloaked
     if (warning.visible) {
       warning.position.set(0, enemy.kind === 'forge' ? 0.32 : 0.1, -enemy.radius * 0.94)
@@ -173,7 +193,6 @@ export class Models {
 
   update(state: State, dt: number, visibleAt: (p: Vector3) => boolean) {
     this.frame++
-    const damping = 1 - Math.exp(-14 * dt)
     for (const enemy of state.enemies) {
       if (enemy.hp <= 0 || !visibleAt(enemy.p)) continue
       let view = this.enemies.get(enemy.id)
@@ -186,7 +205,7 @@ export class Models {
         this.enemies.set(enemy.id, view)
       }
       view.seen = this.frame
-      this.pose(view, enemy, state.time, damping)
+      this.pose(view, enemy, state.time, dt)
       view.root.scale.setScalar(targetRadius(state, enemy) / enemy.radius)
     }
     for (const [id, view] of this.enemies) {
@@ -221,6 +240,7 @@ export class Models {
   }
 
   dispose() {
+    for (const pool of this.inactive.values()) for (const view of pool) this.enemyRoot.add(view.root)
     const geometries = new Set<BufferGeometry>()
     const materials = new Set<Material>()
     const roots = [
@@ -230,7 +250,6 @@ export class Models {
       this.weapons.root,
       this.effects.root,
       ...this.prototypes.values(),
-      this.ghost,
     ]
     for (const root of roots) {
       root.traverse((object) => {
@@ -241,11 +260,13 @@ export class Models {
           else materials.add(material)
         }
         if (object instanceof InstancedMesh) object.dispose()
+        if (object instanceof SkinnedMesh) object.skeleton.dispose()
       })
       root.removeFromParent()
     }
     for (const geometry of geometries) geometry.dispose()
     for (const material of this.warningMaterials.values()) materials.add(material)
+    for (const { material } of this.hides) materials.add(material)
     this.warningGeometry.dispose()
     for (const material of materials) material.dispose()
     this.cockpit.dispose()

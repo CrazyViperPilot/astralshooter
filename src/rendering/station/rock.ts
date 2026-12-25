@@ -391,8 +391,8 @@ export class Rock {
             + vec3(rockB.x - 0.5, 0.0, rockB.y - 0.5) * rockWeight.y
             + vec3(rockC.x - 0.5, rockC.y - 0.5, 0.0) * rockWeight.z;
 ${
-              fine
-                ? `vec3 rockF = rockQ * 4.3 + 0.37;
+  fine
+    ? `vec3 rockF = rockQ * 4.3 + 0.37;
           vec3 fineA = texture2D(rockDetail, rockF.zy).xyz;
           vec3 fineB = texture2D(rockDetail, rockF.xz).xyz;
           vec3 fineC = texture2D(rockDetail, rockF.xy).xyz;
@@ -400,8 +400,8 @@ ${
           rockBend += 0.5 * (vec3(0.0, fineA.y - 0.5, fineA.x - 0.5) * rockWeight.x
             + vec3(fineB.x - 0.5, 0.0, fineB.y - 0.5) * rockWeight.y
             + vec3(fineC.x - 0.5, fineC.y - 0.5, 0.0) * rockWeight.z);`
-                : ''
-            }
+    : ''
+}
           normal = normalize((viewMatrix * vec4(normalize(normalize(rockN) + rockBend * 2.1), 0.0)).xyz);
           diffuseColor.rgb *= 0.4 + 1.1 * rockHeight;
           roughnessFactor = clamp(roughnessFactor * (0.8 + 0.35 * rockHeight), 0.08, 1.0);`
